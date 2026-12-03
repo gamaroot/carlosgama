@@ -36,8 +36,8 @@ Changed in the last session, so the most likely to get feedback:
 - Contact: three icons only (email, LinkedIn, Toronto), orange fill with an ink outline, no tiles.
 - Navigation: `go()` is never locked. Quick presses move at once and add `rush` to `<html>`; a held key repeats at most every 170 ms.
 - Collab art: the room with four robots (Android, iOS, Unity, QA), a task split in three, a question and an answer, a handoff when one robot runs out of quota, a delivery tray, a Jira board and a log. It was ported from an internal slide deck that is not available to you; treat the room as finished source.
-- Journey map: line drawings of Rio (Corcovado with the statue, Sugarloaf with its cable car, palm, waves) and Montréal (the façade of Notre-Dame Basilica, traced from a photo). The owner asked for the basilica to look exactly like the real one.
-- 3D world: Toronto at the start and again at Contact (CN Tower, skyline with shader windows, dome, islands, harbour), Rio around the Journey beats (Corcovado, Sugarloaf, beach, bay). The owner wants the landmarks true to the real ones: the CN Tower is built to scale from its real heights, building windows must stay inside the walls, and the Toronto Islands have no tower and no pines.
+- Journey map: line drawings of Rio (Corcovado with Christ the Redeemer as a solid silhouette, Sugarloaf with its cable car, palm, waves) and Montréal (the façade of Notre-Dame Basilica, traced from a photo). The owner asked for the basilica to look exactly like the real one.
+- 3D world: Toronto at the start and again at Contact (CN Tower, skyline with shader windows, dome, islands, harbour), Rio around the Journey beats (Corcovado, Sugarloaf, beach, bay). The owner wants the landmarks true to the real ones: the CN Tower and Christ the Redeemer are built to scale from their real dimensions, building windows must stay inside the walls, and the Toronto Islands have no tower and no pines.
 
 Two offers were made to the owner and not answered yet:
 
@@ -116,7 +116,7 @@ The owner looks at the site on the phone through a private artifact:
 - URL: https://claude.ai/artifact/6YZFzucDJULK1gLwxeZWLg
 - Slug: `2ce5a157-084b-4eb6-89d3-73d742e9df39`
 - Title: "Carlos Gama Portfolio", visible to the owner only. Keep it that way.
-- Version at handoff: `1796325625-7ac4`
+- Version at handoff: `1796326619-b99d`
 - Files served: `index.html`, `styles.css`, `script.js`, `translations.js`, `env.js`, `robot.js`, `assets/profile.jpg`
 
 If you have artifact tools, republish after every checked change: list the artifact's files first to get the live version, send only the files that changed, patch mode, with that version as the base. A warning that the server wrapped `index.html` in a base document is expected. Do not publish `CLAUDE.md` or this folder to the artifact.

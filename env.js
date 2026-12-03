@@ -401,27 +401,34 @@ void main() {
         return skin(T, quads);
     }
 
-    function fin(T, levels, turn) {
-        const ring = ([y, inner, outer, half]) => [[inner, y, -half], [outer, y, -half], [outer, y, half], [inner, y, half]];
+    function tube(T, rings) {
         const quads = [];
+        const mean = points => [0, 1, 2].map(i => points.reduce((sum, point) => sum + point[i], 0) / points.length);
         const side = (points, core) => {
             const u = points[1].map((v, i) => v - points[0][i]);
             const w = points[3].map((v, i) => v - points[0][i]);
             const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
-            const out = [0, 1, 2].reduce((sum, i) => sum + n[i] * ((points[0][i] + points[1][i] + points[2][i] + points[3][i]) / 4 - core[i]), 0);
+            const middle = mean(points);
+            const out = [0, 1, 2].reduce((sum, i) => sum + n[i] * (middle[i] - core[i]), 0);
             const len = Math.hypot(...n) * (out < 0 ? -1 : 1);
             const unit = n.map(v => v / len);
             quads.push([points, [unit, unit, unit, unit]]);
         };
-        for (let i = 0; i < levels.length - 1; i++) {
-            const low = ring(levels[i]);
-            const high = ring(levels[i + 1]);
-            const core = [(levels[i][1] + levels[i][2]) / 2, (levels[i][0] + levels[i + 1][0]) / 2, 0];
-            for (let k = 0; k < 3; k++) side([low[k], low[k + 1], high[k + 1], high[k]], core);
+        for (let i = 0; i < rings.length - 1; i++) {
+            const core = mean(rings[i].concat(rings[i + 1]));
+            rings[i].forEach((point, k) => {
+                const next = (k + 1) % rings[i].length;
+                side([point, rings[i][next], rings[i + 1][next], rings[i + 1][k]], core);
+            });
         }
-        const top = levels[levels.length - 1];
-        side(ring(top), [(top[1] + top[2]) / 2, top[0] - 1, 0]);
-        return skin(T, quads).rotateY(turn);
+        const top = rings[rings.length - 1];
+        const crown = mean(top);
+        top.forEach((point, k) => side([crown, point, top[(k + 1) % top.length], top[(k + 1) % top.length]], mean(rings[0])));
+        return skin(T, quads);
+    }
+
+    function fin(T, levels, turn) {
+        return tube(T, levels.map(([y, inner, outer, half]) => [[inner, y, -half], [outer, y, -half], [outer, y, half], [inner, y, half]])).rotateY(turn);
     }
 
     const flat = g => {
@@ -559,13 +566,28 @@ void main() {
         const strips = [put(new T.BoxGeometry(2.9, .04, .24), -1.95, .26, 3.9, .1), put(new T.BoxGeometry(2, .04, .2), -2, .26, 3.9, -.55)];
         const dock = [put(arch(T, 1.7, .35, .28), 1.95, .26, -1.65, .905), box(T, .3, .16, 1.5, 1.5, .1, 2.9)].concat(boat(T, 2.3, 3.3, .6, .3));
 
-        const peak = rock(T, [[4.6, 0], [4, 1.6], [3.1, 3.6], [2.1, 5.8], [1.2, 7.6], [.55, 8.8], [.3, 9.3], [0, 9.35]], 9, .22, 3);
-        const half = [[.11, 0], [.085, .7], [.47, .745], [.48, .8], [.1, .855], [.045, .875]];
-        const robe = new T.Shape(half.concat(half.slice().reverse().map(([x, y]) => [-x, y])).map(([x, y]) => new T.Vector2(x, y)));
-        const head = new T.Shape();
-        head.absarc(0, .935, .07, 0, Math.PI * 2, false);
-        const figure = new T.ExtrudeGeometry([robe, head], { depth: .12, bevelEnabled: false, curveSegments: 8 }).translate(0, 0, -.06);
-        const christ = [put(figure, 0, 9.8, 0, .5, 2.7), box(T, .5, .5, .5, 0, 9.3, 0)];
+        const peak = rock(T, [[4.6, 0], [4, 1.6], [3.1, 3.6], [2.1, 5.8], [1.2, 7.6], [.75, 8.7], [.52, 9.2], [0, 9.3]], 9, .22, 3);
+        const pleats = [8, 19.5].map(y => Array.from({ length: 24 }, (unused, i) => {
+            const a = i / 24 * Math.PI * 2;
+            const r = i % 2 ? 1 : .92;
+            return [Math.cos(a) * 2.95 * r, y, Math.sin(a) * 2.2 * r];
+        }));
+        const cape = [[1.3, 34.1], [2.6, 33.6], [11, 32.5], [11, 31.3], [8.7, 28.4], [3.3, 27.8]];
+        const wings = new T.ExtrudeGeometry(new T.Shape(cape.concat(cape.slice().reverse().map(([x, y]) => [-x, y])).map(([x, y]) => new T.Vector2(x, y))), { depth: 2.1, bevelEnabled: false }).translate(0, 0, -1.05);
+        const stand = part => put(part, 0, 9.2, 0, .5, .09);
+        const christ = [
+            tube(T, pleats),
+            spun(T, [[2.6, 17.4], [3.5, 17.4], [3.5, 18], [3.45, 27.5], [3.3, 31], [2.7, 33], [1.5, 33.9], [1.05, 34.3], [1.05, 35], [0, 35]], 20, true).scale(1, 1, .72),
+            wings,
+            box(T, 1.85, 18.6, 2.2, -2.83, 13.6, .9),
+            beam(T, [2.9, 31.2, 1.45], [.35, 25.35, 2.6], .4),
+            beam(T, [.35, 25.35, 2.6], [-2.2, 19.5, 2.05], .4),
+            new T.SphereGeometry(1, 10, 8).scale(1.36, 1.95, 1.5).rotateX(.12).translate(0, 36.05, .4),
+            new T.SphereGeometry(1, 10, 8).scale(1.58, 1.8, 1.35).translate(0, 35.45, -.35),
+            new T.SphereGeometry(1, 8, 6).scale(1.65, .42, .8).translate(12.6, 31.95, 0),
+            new T.SphereGeometry(1, 8, 6).scale(1.65, .42, .8).translate(-12.6, 31.95, 0)
+        ].map(stand);
+        const plinth = [flat(pole(T, 4.75, 4.5, 7.2, 0, 0, 0, 8)), flat(pole(T, 4.1, 4.1, .8, 0, 7.2, 0, 8))].map(part => stand(part.rotateY(Math.PI / 8)));
 
         const loaf = rock(T, [[2.5, 0], [2.45, 1.4], [2.25, 3.2], [1.9, 4.8], [1.35, 6.1], [.7, 6.9], [0, 7.15]], 10, .12, 7).scale(1.15, 1, .9);
         const urca = rock(T, [[2.6, 0], [2.4, 1], [1.9, 2.2], [1.1, 3], [0, 3.3]], 9, .14, 11).translate(-3.8, 0, .7);
@@ -587,7 +609,7 @@ void main() {
             skyline: [{ geo: fuse(T, legs.concat(shaft)), tone: 'gold', edge: .03 }, { geo: fuse(T, glazing), tone: 'glass', edge: .02 }, { geo: fuse(T, towers), tone: 'stone', kind: 4 }, { geo: fuse(T, dome), tone: 'stone' }],
             islands: [{ geo: fuse(T, rim), tone: 'peach' }, { geo: fuse(T, land.concat(dock)), tone: 'stone' }, { geo: fuse(T, green.concat(strips)), tone: 'amber' }],
             harbour: [{ geo: fuse(T, water([[-3, 3, 3, .2], [2.4, -1, 3.4, -.1], [-1.4, -5, 2.8, .3], [3.6, 5, 2.6, 0], [-4.4, -9, 3, -.2]]).concat(boat(T, -3.4, -2, 1, .5), boat(T, 3.2, -7, .8, -.4), box(T, 1.9, .34, .7, 1.6, 0, 3.4), box(T, 1.2, .3, .5, 1.5, .34, 3.4))), tone: 'stone' }],
-            corcovado: [{ geo: fuse(T, [peak]), tone: 'stone' }, { geo: fuse(T, christ), tone: 'gold' }],
+            corcovado: [{ geo: fuse(T, [peak]), tone: 'stone' }, { geo: fuse(T, christ), tone: 'gold', edge: .02 }, { geo: fuse(T, plinth), tone: 'amber', edge: .03 }],
             sugarloaf: [{ geo: fuse(T, [loaf, urca]), tone: 'stone' }, { geo: fuse(T, cable), tone: 'gold' }],
             beach: [{ geo: fuse(T, shore), tone: 'amber' }, { geo: fuse(T, palms.concat(shade)), tone: 'gold' }],
             bay: [{ geo: fuse(T, water([[-2.6, 4, 3.2, .1], [2.8, 1, 3, -.2], [-1, -3, 3.4, .25], [3.4, -6, 2.6, 0], [-3.8, -8, 2.8, -.15]]).concat(boat(T, 2.6, 4.4, .9, -.5), boat(T, -3, -5.6, 1, .6))), tone: 'stone' }]
