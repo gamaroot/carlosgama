@@ -1,324 +1,405 @@
 const TRANSLATIONS = {
   en: {
-    'page.title': 'Carlos Gama - Software Engineer',
-    'header.role': 'Software Engineer',
-    'header.specialization': 'Mobile Game &amp; App Development',
+    'page.title': 'Carlos Gama - Software Eng',
 
-    'coachmark.text': 'Click for a video intro',
+    'nav.home': 'Back to the start',
+    'nav.sections': 'Sections',
+    'nav.prev': 'Previous',
+    'nav.next': 'Next',
 
-    'section.summary':    'Summary of Qualifications',
-    'section.experience': 'Professional Experience',
-    'section.games':      'Games',
-    'section.tools':      'Tools',
-    'section.education':  'Education',
-    'section.volunteer':  'Volunteer Experience',
-    'section.languages':  'Languages',
+    'chapter.hello': 'Hello',
+    'chapter.snapshot': 'Snapshot',
+    'chapter.work': 'Work',
+    'chapter.journey': 'Journey',
+    'chapter.toolbox': 'Toolbox',
+    'chapter.project': 'Side project',
+    'chapter.education': 'Education',
+    'chapter.contact': 'Contact',
 
-    'date.present':    'Present',
-    'edu.incomplete':  'Incomplete',
+    'hero.role': 'Lead Software Engineer',
+    'hero.spec': 'Mobile &amp; Platform Engineering',
+    'hero.hint': 'Scroll or press',
+    'hero.hint.touch': 'Scroll, swipe or press',
 
-    'summary.text': 'Software Developer since 2010, specialized in Android and Game development.',
+    'date.present': 'now',
 
-    // ── Professional Experience ───────────────────────────────────────────────
-    'exp.0.title': 'Lead Software Engineer',
-    'exp.0.bullets': `
-      <li>Led a team of Android and iOS specialists in game tool optimization.</li>
-      <li>Mentored a remote team and collaborated with cross-functional teams.</li>
-      <li>Managed roadmap planning and established communication with international partners.</li>`,
+    'say.hello': 'Hi! Tap me to fly on.',
+    'say.snapshot': 'Fifteen years, four numbers.',
+    'say.releases': 'One command. I do the rest.',
+    'say.autotest': 'I test every build. In real games.',
+    'say.playtest': 'Real players. Real consent.',
+    'say.survey': 'Ask the players. No new build.',
+    'say.cockpit': 'My dashboard lives in the terminal.',
+    'say.collab': 'We robots work as a team.',
+    'say.sdk': 'One SDK. Three platforms.',
+    'say.journey.0': "Let's rewind. Montr&eacute;al, 2022.",
+    'say.journey.1': 'Rio, 2015. Buraco goes Unity.',
+    'say.journey.2': 'Where it all started.',
+    'say.toolbox': 'Pick a drawer.',
+    'say.project': 'This one he built for fun.',
+    'say.education': 'Top marks. Still learning.',
+    'say.languages': 'Bonjour!',
+    'say.lang': 'Hello!',
 
-    'exp.1.title': 'Mobile Game Developer',
-    'exp.1.bullets': `
-      <li>Worked on the most popular classic card game in Brazil, Buraco Jogatina, and other mobile games using Unity, Lua, AndEngine, Android Java/Kotlin, Objective-C.</li>
-      <li>Developed the AutoBuilder tool (JavaFX + Bash Shell Scripting) for automating app builds.</li>
-      <li>Managed core gameplay, multiplayer systems, ads, and analytics integration using Unity and SmartFox Server.</li>`,
+    'k.snapshot': 'Snapshot',
+    'k.work': 'Work',
+    'k.automation': 'Automation',
+    'k.research': 'Player research',
+    'k.ai': 'AI at work',
+    'k.platform': 'SDK &amp; stability',
+    'k.journey': 'Journey',
+    'k.toolbox': 'Toolbox',
+    'k.project': 'Side project',
+    'k.education': 'Education',
+    'k.languages': 'Languages',
+    'k.contact': 'Contact',
 
-    'exp.2.title': 'Mobile Game Developer - Partner',
-    'exp.2.bullets': `
-      <li>Developed a 2D Infinite Runner game for Android/iOS using Unity.</li>
-      <li>Integrated GameSparks for login and global ranking features.</li>
-      <li>Monetized using Google AdMob, IronSource, and InGame custom ads.</li>`,
+    'snap.title': 'I build the tools that ship the games.',
+    'snap.text': 'Android developer since 2011. Today I lead the team behind the SDKs, pipelines and AI tooling of nine mobile games.',
+    'snap.s1': 'years building for Android',
+    'snap.s2': 'games running on the SDKs I lead',
+    'snap.s3': 'platforms: Android, iOS, Unity',
+    'snap.s4': 'drop in user-perceived ANRs, from peak',
 
-    'exp.3.title': 'System Developer',
-    'exp.3.bullets': `
-      <li>Developed ESB software using Java-based tools like Karaf and ServiceMix.</li>`,
+    'work.releases.title': 'Releases on autopilot',
+    'work.releases.text': 'One command ships an SDK release: version, changelog, tests inside live games, publish and team announcement. Zero manual steps.',
+    'art.rel.version': 'Version',
+    'art.rel.changelog': 'Changelog',
+    'art.rel.test': 'Game tests',
+    'art.rel.publish': 'Publish',
+    'art.rel.announce': 'Announce',
 
-    'exp.4.title': 'Mobile Game Developer',
-    'exp.4.bullets': `
-      <li>Worked on an online multiplayer mobile Unity game similar to Clash of Clans and a match-3 game using NgCore Engine with JavaScript.</li>`,
+    'work.autotest.title': 'Games that test themselves',
+    'work.autotest.text': 'Every SDK build is installed into real games and exercised on Android emulators and iOS simulators in parallel. Failures go straight to the owning team.',
+    'work.autotest.c1': '20 ad networks',
+    'work.autotest.c2': 'Every ad format',
+    'work.autotest.c3': 'Analytics events',
+    'art.test.formats': 'Banner &middot; Interstitial &middot; Rewarded',
+    'art.test.networks': 'ad networks',
 
-    'exp.5.title': 'Android Developer',
-    'exp.5.bullets': `
-      <li>Migrated a Windows Phone app to Android, including UI redesign and performance optimization.</li>`,
+    'work.playtest.title': 'Playtest, built into the game',
+    'work.playtest.text': 'With consent, a session records screen, voice and taps. Researchers replay it with transcript, heatmap, gaze and auto-flagged friction points.',
+    'work.playtest.c1': 'Zero game code',
+    'work.playtest.c2': 'Remote on / off',
+    'art.pt.transcript': 'Transcript',
+    'art.pt.heat': 'Tap heatmap',
+    'art.pt.gaze': 'Gaze',
+    'art.pt.friction': 'Friction points',
 
-    'exp.6.title': 'Android Developer Intern',
-    'exp.6.bullets': `
-      <li>Worked on the migration of Rio de Janeiro's Traffic Infractions Management System from Palm OS to Android.</li>`,
+    'work.survey.title': 'Surveys without a new build',
+    'work.survey.text': 'An in-game survey platform: form builder, audience targeting and live results with per-question drop-off, in a player page of about 8 KB.',
+    'work.survey.c1': 'Form builder',
+    'work.survey.c2': 'Per-question drop-off',
+    'work.survey.c3': 'CSV export',
+    'art.sv.results': 'Results',
+    'art.sv.dropoff': 'Drop-off',
 
-    'exp.7.title': 'System Analyst Intern',
-    'exp.7.bullets': `
-      <li>Developed functional prototypes for desktop apps using .NET C#.</li>`,
+    'work.cockpit.title': 'Cockpit: a dashboard for Claude Code',
+    'work.cockpit.text': "A mod I built for the team's AI assistant: a side panel with quota, every open session and what each teammate's agent is doing.",
+    'art.cp.usage': 'Usage',
+    'art.cp.sessions': 'Sessions',
 
-    // ── Games ─────────────────────────────────────────────────────────────────
-    'game.0.desc': `
-      <p>Implemented the game and migrated it from AndEngine to Unity:</p>
-      <ul>
-        <li>Worked on single/multiplayer core gameplay and bots using Lua.</li>
-        <li>Integrated multiplayer using SmartFox.</li>
-        <li>Integrated Chat &amp; Emoji features with animations created through Spine.</li>
-        <li>Integrated Ads, Analytics, Push, Local Notifications, and Debug Mode tools.</li>
-      </ul>`,
+    'work.collab.title': 'Collab: agents that work as a team',
+    'work.collab.text': "Open a room, set a goal. A lead agent plans, splits the work across teammates' agents and hands tasks over when quota runs low. Jira updates itself.",
+    'work.collab.c1': 'Lead agent plans',
+    'work.collab.c2': 'Automatic handoff',
+    'art.cl.task': 'Task',
+    'art.cl.planning': 'planning',
+    'art.cl.parts': '3 parts',
+    'art.cl.title': 'Update the SDK',
+    'art.cl.idle': 'idle',
+    'art.cl.run': 'running',
+    'art.cl.ask': 'asking',
+    'art.cl.answer': 'answering',
+    'art.cl.low': '92% of quota',
+    'art.cl.out': 'out of quota',
+    'art.cl.done': 'done',
+    'art.cl.delivery': 'Delivery',
+    'art.cl.todo': 'To do',
+    'art.cl.doing': 'Doing',
+    'art.cl.log.0': 'Room open, 4 agents joined',
+    'art.cl.log.1': 'Plan: split into 3 parts',
+    'art.cl.log.2': 'Unity asked, iOS answered',
+    'art.cl.log.3': 'Quota low: QA takes over #1',
+    'art.cl.log.4': 'All done',
 
-    'game.1.desc': `<p>Implemented Android and iOS native solutions, such as internal and 3rd party tools integrations, deep linking and solved Apple privacy compliances.</p>`,
+    'work.sdk.title': 'One SDK for nine games',
+    'work.sdk.text': 'A unified Kotlin SDK for ads, analytics and privacy, plus an ANR fix wave that helped cut user-perceived ANRs about 40% from peak.',
+    'work.sdk.c1': 'AGP 9 + Gradle plugin',
+    'work.sdk.c2': '36 mediation adapters',
+    'work.sdk.c3': 'Remote flag per fix',
+    'art.sdk.ads': 'Ads',
+    'art.sdk.analytics': 'Analytics',
+    'art.sdk.privacy': 'Privacy',
 
-    'game.2.desc': `<p>Worked on implementing seasonal promotions, ads, and analytics.</p>`,
+    'journey.0.role': 'Lead Software Engineer',
+    'journey.0.where': 'Gazeus Games &middot; Montr&eacute;al, Canada',
+    'journey.0.text': 'I lead 2 engineers and 2 QA who own the Android, iOS and Unity SDKs behind 9 titles.',
+    'journey.0.bullets': `
+      <li>Migrated Tranca to Kotlin: 232 files, single Activity, R8, image assets down 66%.</li>
+      <li>Built the Truco gameplay client in Unity 6, from scratch.</li>
+      <li>Built Claude Code tooling for ANR forensics and emulator ad QA.</li>`,
 
-    'game.3.desc': `<p>Implemented daily missions/rewards, integrated ads, analytics and push notification.</p>`,
+    'journey.1.role': 'Mobile Game Developer',
+    'journey.1.where': 'Gazeus Games &middot; Rio de Janeiro, Brazil',
+    'journey.1.text': "Founded the Unity rewrite of Buraco Jogatina, Brazil's most popular classic card game. Top contributor across 35 releases.",
+    'journey.1.bullets': `
+      <li>SmartFoxServer multiplayer: matchmaking, Play With Friends, reconnection, spectator lobby.</li>
+      <li>VIP subscriptions, ad mediation and Remote Config A/B tests.</li>
+      <li>Built AutoBuilder, moved builds to GitLab CI and fastlane, and led Canasta Turbo from its first commit.</li>`,
 
-    'game.4.desc': `<p>Worked on several small/legacy Jogatina games using Unity and AndEngine (Android Only).</p>`,
+    'journey.2.role': 'Early years',
+    'journey.2.where': 'Rio de Janeiro, Brazil',
+    'journey.2.bullets': `
+      <li><b>2015</b> Brazilian Navy<span class="more">: ESB software in Java with Karaf and ServiceMix.</span></li>
+      <li><b>2012</b> Oktagon Games<span class="more">: an online multiplayer Unity game and a match-3 on NgCore.</span></li>
+      <li><b>2012</b> True Systems<span class="more">: a Windows Phone app migrated to Android.</span></li>
+      <li><b>2011</b> Declink<span class="more">: Rio's traffic-infraction system, from Palm OS to Android.</span></li>
+      <li><b>2010</b> Stefanini<span class="more">: desktop prototypes in .NET C#.</span></li>`,
 
-    'game.5.desc': `<p>Worked on a chat system using SmartFox.</p>`,
+    'toolbox.title': 'What I reach for',
+    'toolbox.text': 'Seven drawers, from Kotlin on Android to AI-assisted engineering.',
+    'skills.android': 'Android',
+    'skills.performance': 'Performance &amp; Stability',
+    'skills.testing': 'Testing',
+    'skills.cicd': 'CI/CD',
+    'skills.sdks': 'Ads &amp; Privacy SDKs',
+    'skills.platforms': 'Other Platforms',
+    'skills.ai': 'AI-Assisted Engineering',
 
-    'game.6.desc': `<p>Developed some powerups, daily bonus with a spin machine and fixed legacy bugs.</p>`,
+    'project.zorvaken.text': 'An Android action RPG written in Kotlin and Jetpack Compose with no game engine: a pure-Kotlin simulation and AGSL shader effects.',
+    'project.zorvaken.c1': '10 languages',
+    'project.zorvaken.c2': 'Automated store screenshots',
+    'project.zorvaken.cta': 'View on Google Play',
 
-    'game.7.desc': `<p>Developed a 2D Infinite Runner game using GameSparks for login and global rankings, and integrated multiple ad networks for monetization.</p>`,
-
-    'game.8.slides-label': 'Presentation Slides:',
-    'game.8.demo-label':   'Demo:',
-    'game.8.desc': `
-      <p>Academic project for my Game Programming course at Centennial College. A roguelite shooter inspired by classics like The Binding of Isaac and Enter the Gungeon. Players battle enemies in randomly generated rooms. I worked for 3 months on this game for PC using Unity.</p>
-      <ul>
-        <li>Implemented player controller using new Unity's Input System with Gamepad and Keyboard/Mouse support.</li>
-        <li>Implemented Gamepad and Keyboard/Mouse UI Navigation support.</li>
-        <li>Implemented procedural map generation.</li>
-        <li>Used Unity Internationalization System for 7 languages.</li>
-        <li>Designed AI using Unity's Behavior System.</li>
-        <li>Used Shader Graph for health feedback.</li>
-        <li>Implemented mechanics such as move, shoot, parry and dash with invincibility frames.</li>
-        <li>Developed Debug Mode for testing all features.</li>
-        <li>Structured the project in modules using Assembly Definition.</li>
-        <li>Wrote Play/Edit Mode automated tests.</li>
-      </ul>`,
-
-    'game.9.desc': `
-      <p>Academic project for my Game Programming course at Centennial College. Idle game with an auto-shooting mechanic, where players upgrade their weapons to defeat waves of enemies.</p>
-      <ul>
-        <li>Implemented GDPR compliance using Google UMP.</li>
-        <li>Implemented monetization via Adaptive Banner and Rewarded Video using AdMob.</li>
-      </ul>`,
-
-    // ── Tools ─────────────────────────────────────────────────────────────────
-    'tool.0.desc': `
-      <p>Developed a tool that generates Android/iOS apps from a JavaScript game project:</p>
-      <ul>
-        <li>Provides both local and CI build pipelines.</li>
-        <li>Displays the log from connected device.</li>
-        <li>Integrated Firebase App Distribution.</li>
-        <li>Automatically generates release notes (commits + dependencies).</li>
-      </ul>`,
-
-    'tool.1.desc': `
-      <p>Worked on a unified interface for ad mediation, data privacy, and analytics, having the following features:</p>
-      <ul>
-        <li>A facade to unify interactions with analytics and ads mediation systems.</li>
-        <li>Data privacy center compliant with the IAB TCF, allowing clients to manage user privacy preferences and process data deletion requests.</li>
-        <li>Analytics hub that integrates multiple SDKs, allowing clients to distribute analytics events across multiple providers.</li>
-        <li>Advanced ad mediation system using Crazyfall logic with multiple ad network SDKs integrations.</li>
-        <li>Dynamic tag configurations for flexible ad placements.</li>
-        <li>A/B testing capabilities for ad performance optimization.</li>
-      </ul>`,
-
-    // ── Education ─────────────────────────────────────────────────────────────
+    'edu.title': 'Education &amp; community',
+    'edu.text': 'Back to school in Canada, then back to the college as an industry advisor.',
     'edu.0.degree': 'Advanced Diploma, Game Programming',
-    'edu.0.detail': 'Centennial College, Canada - Cumulative GPA: 4.352 of 4.5 (96.71%)',
+    'edu.0.detail': 'Centennial College, Canada &middot; 2022 &rarr; 2025',
+    'edu.0.badge': 'GPA 4.352 / 4.5',
     'edu.1.degree': "Bachelor's degree, Computer Engineering",
-    'edu.2.degree': 'Certificate, 3D Character Designer',
-    'edu.3.degree': 'Air Force Cadets Preparatory School - Brazilian Air Force',
-    'edu.3.detail': 'Military Student, High School &amp; Fundamentals of Military Aviation',
-
-    // ── Volunteer ─────────────────────────────────────────────────────────────
+    'edu.1.detail': 'Infnet Institute, Brazil &middot; 2010 &rarr; 2015',
+    'edu.incomplete': 'Incomplete',
     'vol.0.role': 'Member, Program Advisory Committee',
-    'vol.0.org':  'Centennial College, Canada',
-    'vol.0.desc': 'Collaborated with the college to provide industry trends, advise on curriculum relevance, identify changes in skill and knowledge requirements, and ensure the curriculum aligns with industry needs',
-    'vol.1.role': 'Brazilian Air Force',
-    'vol.1.org':  'Carandaí, Minas Gerais, Brazil',
-    'vol.1.desc': 'Humanitarian aid to the homeless in a disaster',
+    'vol.0.org': 'Centennial College, Canada &middot; 2024 &rarr; now',
+    'vol.0.desc': 'Advising the college on industry trends and curriculum relevance.',
+    'vol.ref': 'Reference',
 
-    // ── Languages ─────────────────────────────────────────────────────────────
+    'langs.title': 'Three languages at work',
+    'langs.text': 'This page speaks two of them. Try the switch in the corner.',
     'lang.portuguese': 'Portuguese',
-    'lang.english':    'English',
-    'lang.french':     'French',
-    'lang.native':     'Native',
-    'lang.advanced':   'Advanced',
-	'lang.intermediate-advanced': 'Intermediate-Advanced',
-    'lang.cert':       'Certificate',
+    'lang.english': 'English',
+    'lang.french': 'French',
+    'lang.native': 'Native',
+    'lang.advanced': 'Advanced',
+    'lang.intermediate-advanced': 'Intermediate-Advanced',
+    'lang.cert': 'Certificate',
 
-    // ── Carousel accessibility ────────────────────────────────────────────────
-    'carousel.prev': 'Previous',
-    'carousel.next': 'Next',
-
-    // ── Resume ────────────────────────────────────────────────────────────────
-    'contact.resume': 'Download PDF',
+    'contact.title': "Let's talk",
+    'contact.text': 'Happy to chat in English or French',
+    'contact.mail': 'Email',
+    'contact.restart': 'Back to the start',
   },
 
-  // ════════════════════════════════════════════════════════════════════════════
   fr: {
-    'page.title': 'Carlos Gama - Ingénieur Logiciel',
-    'header.role': 'Ingénieur Logiciel',
-    'header.specialization': 'Développement de Jeux Mobiles &amp; Applications',
+    'page.title': 'Carlos Gama - Software Eng',
 
-    'coachmark.text': 'Cliquez pour une vidéo de présentation',
+    'nav.home': 'Revenir au début',
+    'nav.sections': 'Sections',
+    'nav.prev': 'Précédent',
+    'nav.next': 'Suivant',
 
-    'section.summary':    'Résumé des Qualifications',
-    'section.experience': 'Expérience Professionnelle',
-    'section.games':      'Jeux Vidéo',
-    'section.tools':      'Outils',
-    'section.education':  'Formation',
-    'section.volunteer':  'Bénévolat',
-    'section.languages':  'Langues',
+    'chapter.hello': 'Bonjour',
+    'chapter.snapshot': 'Aperçu',
+    'chapter.work': 'Réalisations',
+    'chapter.journey': 'Parcours',
+    'chapter.toolbox': 'Outils',
+    'chapter.project': 'Projet perso',
+    'chapter.education': 'Formation',
+    'chapter.contact': 'Contact',
 
-    'date.present':   'Présent',
-    'edu.incomplete': 'Non complété',
+    'hero.role': 'Ingénieur Logiciel Principal',
+    'hero.spec': 'Ingénierie Mobile &amp; Plateforme',
+    'hero.hint': 'Défilez ou appuyez sur',
+    'hero.hint.touch': 'Défilez, balayez ou appuyez sur',
 
-    'summary.text': 'Développeur logiciel depuis 2010, spécialisé en Android et jeux vidéo.',
+    'date.present': "aujourd'hui",
 
-    // ── Expérience professionnelle ────────────────────────────────────────────
-    'exp.0.title': 'Ingénieur Logiciel Principal',
-    'exp.0.bullets': `
-      <li>Direction d'une équipe Android/iOS pour l'optimisation d'outils de jeu.</li>
-      <li>Encadrement d'une équipe à distance et collaboration avec des équipes pluridisciplinaires.</li>
-      <li>Planification de la feuille de route et gestion des relations avec les partenaires internationaux.</li>`,
+    'say.hello': 'Salut ! Touchez-moi pour avancer.',
+    'say.snapshot': 'Quinze ans, quatre chiffres.',
+    'say.releases': 'Une commande. Je fais le reste.',
+    'say.autotest': 'Je teste chaque build. Dans de vrais jeux.',
+    'say.playtest': 'De vrais joueurs. Avec leur accord.',
+    'say.survey': 'On demande aux joueurs. Sans nouveau build.',
+    'say.cockpit': 'Mon tableau de bord vit dans le terminal.',
+    'say.collab': 'Nous, les robots, on fait équipe.',
+    'say.sdk': 'Un SDK. Trois plateformes.',
+    'say.journey.0': 'On rembobine. Montréal, 2022.',
+    'say.journey.1': 'Rio, 2015. Buraco passe à Unity.',
+    'say.journey.2': 'Là où tout a commencé.',
+    'say.toolbox': 'Choisissez un tiroir.',
+    'say.project': "Celui-ci, c'était pour le plaisir.",
+    'say.education': 'Excellentes notes. Toujours curieux.',
+    'say.languages': 'Hello!',
+    'say.lang': 'Bonjour !',
 
-    'exp.1.title': 'Développeur de Jeux Mobiles',
-    'exp.1.bullets': `
-      <li>Développement de Buraco Jogatina et d'autres jeux mobiles avec Unity, Lua, AndEngine, Java/Kotlin et Objective-C.</li>
-      <li>Création d'AutoBuilder (JavaFX + Bash) pour automatiser les builds Android/iOS.</li>
-      <li>Gestion du gameplay, du multijoueur, des publicités et de l'analytique via Unity et SmartFox.</li>`,
+    'k.snapshot': 'Aperçu',
+    'k.work': 'Réalisations',
+    'k.automation': 'Automatisation',
+    'k.research': 'Recherche joueurs',
+    'k.ai': 'IA au quotidien',
+    'k.platform': 'SDK &amp; stabilité',
+    'k.journey': 'Parcours',
+    'k.toolbox': 'Boîte à outils',
+    'k.project': 'Projet personnel',
+    'k.education': 'Formation',
+    'k.languages': 'Langues',
+    'k.contact': 'Contact',
 
-    'exp.2.title': 'Développeur de Jeux Mobiles',
-    'exp.2.bullets': `
-      <li>Développement d'un Infinite Runner 2D Android/iOS avec Unity.</li>
-      <li>Intégration de GameSparks (connexion, classements mondiaux).</li>
-      <li>Monétisation via AdMob, IronSource et publicités in-game.</li>`,
+    'snap.title': 'Je construis les outils qui livrent les jeux.',
+    'snap.text': "Développeur Android depuis 2011. Aujourd'hui, je dirige l'équipe derrière les SDK, les pipelines et l'outillage IA de neuf jeux mobiles.",
+    'snap.s1': 'ans de développement Android',
+    'snap.s2': 'jeux propulsés par les SDK que je dirige',
+    'snap.s3': 'plateformes : Android, iOS, Unity',
+    'snap.s4': 'de baisse des ANR perçus, depuis le pic',
 
-    'exp.3.title': 'Développeur Système',
-    'exp.3.bullets': `
-      <li>Développement d'un ESB avec Karaf et ServiceMix (Java).</li>`,
+    'work.releases.title': 'Des livraisons en pilote automatique',
+    'work.releases.text': "Une commande livre une version du SDK : numéro, changelog, tests dans de vrais jeux, publication et annonce à l'équipe. Zéro étape manuelle.",
+    'art.rel.version': 'Version',
+    'art.rel.changelog': 'Changelog',
+    'art.rel.test': 'Tests en jeu',
+    'art.rel.publish': 'Publication',
+    'art.rel.announce': 'Annonce',
 
-    'exp.4.title': 'Développeur de Jeux Mobiles',
-    'exp.4.bullets': `
-      <li>Développement d'un jeu Unity multijoueur (style Clash of Clans) et d'un match-3 avec NgCore/JavaScript.</li>`,
+    'work.autotest.title': 'Des jeux qui se testent tout seuls',
+    'work.autotest.text': "Chaque build du SDK est installé dans de vrais jeux, puis testé en parallèle sur émulateurs Android et simulateurs iOS. Les échecs vont droit à l'équipe concernée.",
+    'work.autotest.c1': '20 réseaux pub',
+    'work.autotest.c2': 'Tous les formats',
+    'work.autotest.c3': 'Événements analytiques',
+    'art.test.formats': 'Bannière &middot; Interstitiel &middot; Récompensée',
+    'art.test.networks': 'réseaux pub',
 
-    'exp.5.title': 'Développeur Android',
-    'exp.5.bullets': `
-      <li>Migration d'une application Windows Phone vers Android - refonte de l'UI et optimisation des performances.</li>`,
+    'work.playtest.title': 'Le playtest, intégré au jeu',
+    'work.playtest.text': "Avec consentement, une session enregistre l'écran, la voix et les touchers. L'équipe la rejoue avec transcription, carte de chaleur, regard et points de friction détectés.",
+    'work.playtest.c1': 'Zéro code de jeu',
+    'work.playtest.c2': 'Activation à distance',
+    'art.pt.transcript': 'Transcription',
+    'art.pt.heat': 'Carte de chaleur',
+    'art.pt.gaze': 'Regard',
+    'art.pt.friction': 'Points de friction',
 
-    'exp.6.title': 'Stagiaire Développeur Android',
-    'exp.6.bullets': `
-      <li>Migration du Système de Gestion des Infractions Routières de Rio de Janeiro - de Palm OS vers Android.</li>`,
+    'work.survey.title': 'Des sondages sans nouveau build',
+    'work.survey.text': "Une plateforme de sondages en jeu : éditeur de formulaires, ciblage d'audience et résultats en direct avec abandon par question, dans une page joueur d'environ 8 Ko.",
+    'work.survey.c1': 'Éditeur de formulaires',
+    'work.survey.c2': 'Abandon par question',
+    'work.survey.c3': 'Export CSV',
+    'art.sv.results': 'Résultats',
+    'art.sv.dropoff': 'Abandon',
 
-    'exp.7.title': 'Stagiaire Analyste Système',
-    'exp.7.bullets': `
-      <li>Développement de prototypes d'applications de bureau en .NET C#.</li>`,
+    'work.cockpit.title': 'Cockpit : un tableau de bord pour Claude Code',
+    'work.cockpit.text': "Un mod que j'ai créé pour l'assistant IA de l'équipe : un panneau latéral avec le quota, chaque session ouverte et l'activité de l'agent de chaque collègue.",
+    'art.cp.usage': 'Utilisation',
+    'art.cp.sessions': 'Sessions',
 
-    // ── Jeux Vidéo ────────────────────────────────────────────────────────────
-    'game.0.desc': `
-      <p>Migration d'AndEngine vers Unity :</p>
-      <ul>
-        <li>Développement du gameplay solo/multijoueur et des bots en Lua.</li>
-        <li>Intégration du multijoueur via SmartFox.</li>
-        <li>Intégration du chat et des émojis animés via Spine.</li>
-        <li>Intégration des publicités, de l'analytique, des notifications push/locales et du mode débogage.</li>
-      </ul>`,
+    'work.collab.title': 'Collab : des agents qui font équipe',
+    'work.collab.text': "On ouvre une salle, on fixe un objectif. Un agent chef planifie, répartit le travail entre les agents de l'équipe et passe le relais quand le quota baisse. Jira se met à jour tout seul.",
+    'work.collab.c1': 'Un agent chef planifie',
+    'work.collab.c2': 'Relais automatique',
+    'art.cl.task': 'Tâche',
+    'art.cl.planning': 'planification',
+    'art.cl.parts': '3 parties',
+    'art.cl.title': 'Mettre à jour le SDK',
+    'art.cl.idle': 'libre',
+    'art.cl.run': 'en cours',
+    'art.cl.ask': 'demande',
+    'art.cl.answer': 'répond',
+    'art.cl.low': '92 % du quota',
+    'art.cl.out': 'quota épuisé',
+    'art.cl.done': 'fait',
+    'art.cl.delivery': 'Livraison',
+    'art.cl.todo': 'À faire',
+    'art.cl.doing': 'En cours',
+    'art.cl.log.0': 'Salle ouverte, 4 agents entrés',
+    'art.cl.log.1': 'Plan : découpage en 3 parties',
+    'art.cl.log.2': 'Unity demande, iOS répond',
+    'art.cl.log.3': 'Quota bas : QA reprend le #1',
+    'art.cl.log.4': 'Tout est fait',
 
-    'game.1.desc': `<p>Implémentation de solutions natives Android/iOS : intégrations tierces, liens profonds, et mise en conformité avec les règles de confidentialité Apple.</p>`,
+    'work.sdk.title': 'Un seul SDK pour neuf jeux',
+    'work.sdk.text': "Un SDK Kotlin unifié pour la publicité, l'analytique et la confidentialité, et une vague de correctifs qui a contribué à réduire d'environ 40 % les ANR perçus depuis leur pic.",
+    'work.sdk.c1': 'AGP 9 + plugin Gradle',
+    'work.sdk.c2': '36 adaptateurs pub',
+    'work.sdk.c3': 'Un flag distant par correctif',
+    'art.sdk.ads': 'Pubs',
+    'art.sdk.analytics': 'Analytique',
+    'art.sdk.privacy': 'Confidentialité',
 
-    'game.2.desc': `<p>Mise en place de promotions saisonnières, de publicités et d'analytique.</p>`,
+    'journey.0.role': 'Ingénieur Logiciel Principal',
+    'journey.0.where': 'Gazeus Games &middot; Montréal, Canada',
+    'journey.0.text': 'Je dirige 2 ingénieurs et 2 testeurs QA responsables des SDK Android, iOS et Unity de 9 titres.',
+    'journey.0.bullets': `
+      <li>Migration de Tranca vers Kotlin : 232 fichiers, Activity unique, R8, images réduites de 66 %.</li>
+      <li>Création du client de jeu de Truco sous Unity 6, de zéro.</li>
+      <li>Outils Claude Code pour l'analyse des ANR et la QA publicitaire sur émulateur.</li>`,
 
-    'game.3.desc': `<p>Implémentation de missions/récompenses quotidiennes, de publicités, d'analytique et de notifications push.</p>`,
+    'journey.1.role': 'Développeur de Jeux Mobiles',
+    'journey.1.where': 'Gazeus Games &middot; Rio de Janeiro, Brésil',
+    'journey.1.text': 'Lancement de la réécriture Unity de Buraco Jogatina, le jeu de cartes classique le plus populaire du Brésil. Principal contributeur sur 35 versions.',
+    'journey.1.bullets': `
+      <li>Multijoueur sur SmartFoxServer : matchmaking, jeu entre amis, reconnexion, lobby avec mode spectateur.</li>
+      <li>Abonnements VIP, médiation publicitaire et tests A/B Remote Config.</li>
+      <li>Création d'AutoBuilder, migration des builds vers GitLab CI et fastlane, et développement principal de Canasta Turbo dès son premier commit.</li>`,
 
-    'game.4.desc': `<p>Maintenance de jeux Jogatina existants - Unity et AndEngine (Android).</p>`,
+    'journey.2.role': 'Les débuts',
+    'journey.2.where': 'Rio de Janeiro, Brésil',
+    'journey.2.bullets': `
+      <li><b>2015</b> Marine brésilienne<span class="more"> : logiciel ESB en Java avec Karaf et ServiceMix.</span></li>
+      <li><b>2012</b> Oktagon Games<span class="more"> : un jeu Unity multijoueur en ligne et un match-3 sur NgCore.</span></li>
+      <li><b>2012</b> True Systems<span class="more"> : migration d'une application Windows Phone vers Android.</span></li>
+      <li><b>2011</b> Declink<span class="more"> : le système des infractions routières de Rio, de Palm OS vers Android.</span></li>
+      <li><b>2010</b> Stefanini<span class="more"> : prototypes d'applications de bureau en .NET C#.</span></li>`,
 
-    'game.5.desc': `<p>Développement d'un système de chat via SmartFox.</p>`,
+    'toolbox.title': 'Mes outils de travail',
+    'toolbox.text': "Sept tiroirs, de Kotlin sur Android à l'ingénierie assistée par IA.",
+    'skills.android': 'Android',
+    'skills.performance': 'Performance &amp; stabilité',
+    'skills.testing': 'Tests',
+    'skills.cicd': 'CI/CD',
+    'skills.sdks': 'SDK publicitaires &amp; confidentialité',
+    'skills.platforms': 'Autres plateformes',
+    'skills.ai': 'Ingénierie assistée par IA',
 
-    'game.6.desc': `<p>Développement de bonus spéciaux et d'une machine à sous quotidienne, et correction de bugs hérités.</p>`,
+    'project.zorvaken.text': "Un RPG d'action Android écrit en Kotlin et Jetpack Compose, sans moteur de jeu : une simulation en Kotlin pur et des effets de shaders AGSL.",
+    'project.zorvaken.c1': '10 langues',
+    'project.zorvaken.c2': "Captures d'écran store automatisées",
+    'project.zorvaken.cta': 'Voir sur Google Play',
 
-    'game.7.desc': `<p>Développement d'un Infinite Runner 2D avec GameSparks (connexion, classements) et intégration de plusieurs réseaux publicitaires pour la monétisation.</p>`,
-
-    'game.8.slides-label': 'Présentation :',
-    'game.8.demo-label':   'Démo :',
-    'game.8.desc': `
-      <p>Projet académique - Collège Centennial. Jeu de tir roguelite inspiré de The Binding of Isaac et Enter the Gungeon, en salles générées aléatoirement. 3 mois de développement sur PC avec Unity.</p>
-      <ul>
-        <li>Implémentation du contrôleur du joueur (Input System Unity) avec support manette et clavier/souris.</li>
-        <li>Implémentation de la navigation UI en manette et clavier/souris.</li>
-        <li>Implémentation de la génération de carte procédurale.</li>
-        <li>Utilisation du système d'internationalisation Unity pour 7 langues.</li>
-        <li>Conception de l'IA avec le Behavior System Unity.</li>
-        <li>Utilisation de Shader Graph pour le retour visuel de santé.</li>
-        <li>Implémentation des mécaniques de déplacement, tir, parade et esquive avec i-frames d'invincibilité.</li>
-        <li>Développement d'un mode débogage complet.</li>
-        <li>Structuration du projet en modules via Assembly Definition.</li>
-        <li>Rédaction de tests automatisés Play/Edit Mode.</li>
-      </ul>`,
-
-    'game.9.desc': `
-      <p>Projet académique - Collège Centennial. Jeu idle à tir automatique ; amélioration d'armes contre des vagues d'ennemis.</p>
-      <ul>
-        <li>Implémentation de la conformité RGPD via Google UMP.</li>
-        <li>Implémentation de la monétisation via bannière adaptative et vidéo récompensée (AdMob).</li>
-      </ul>`,
-
-    // ── Outils ────────────────────────────────────────────────────────────────
-    'tool.0.desc': `
-      <p>Outil de génération d'apps Android/iOS depuis un projet JavaScript :</p>
-      <ul>
-        <li>Mise à disposition de pipelines de build locaux et CI.</li>
-        <li>Affichage des journaux du périphérique connecté.</li>
-        <li>Intégration de Firebase App Distribution.</li>
-        <li>Génération automatique des notes de version (commits + dépendances).</li>
-      </ul>`,
-
-    'tool.1.desc': `
-      <p>Interface unifiée pour médiation publicitaire, confidentialité et analytique :</p>
-      <ul>
-        <li>Création d'une façade unifiant l'analytique et la médiation publicitaire.</li>
-        <li>Développement d'un centre de confidentialité conforme IAB TCF, permettant la gestion des préférences et les suppressions de données.</li>
-        <li>Développement d'un hub analytique multi-SDK pour la distribution des événements entre fournisseurs.</li>
-        <li>Implémentation d'une médiation publicitaire avancée basée sur la logique Crazyfall, multi-réseaux.</li>
-        <li>Configuration de balises dynamiques pour des placements publicitaires flexibles.</li>
-        <li>Mise en place de tests A/B pour l'optimisation publicitaire.</li>
-      </ul>`,
-
-    // ── Formation ─────────────────────────────────────────────────────────────
+    'edu.title': 'Formation &amp; engagement',
+    'edu.text': 'Retour aux études au Canada, puis retour au collège comme conseiller du secteur.',
     'edu.0.degree': 'Diplôme Avancé, Programmation de Jeux Vidéo',
-    'edu.0.detail': 'Centennial College, Canada - GPA cumulatif : 4,352 sur 4,5 (96,71 %)',
+    'edu.0.detail': 'Centennial College, Canada &middot; 2022 &rarr; 2025',
+    'edu.0.badge': 'GPA 4,352 / 4,5',
     'edu.1.degree': 'Baccalauréat, Ingénierie Informatique',
-    'edu.2.degree': 'Certificat, Concepteur de personnages 3D',
-    'edu.3.degree': "École Préparatoire des Cadets de l'Aéronautique - Force Aérienne Brésilienne",
-    'edu.3.detail': "Élève militaire - lycée &amp; fondamentaux de l'aviation",
-
-    // ── Bénévolat ─────────────────────────────────────────────────────────────
+    'edu.1.detail': 'Infnet Institute, Brésil &middot; 2010 &rarr; 2015',
+    'edu.incomplete': 'Non complété',
     'vol.0.role': 'Membre, Comité consultatif du Programme',
-    'vol.0.org':  'Centennial College, Canada',
-    'vol.0.desc': "Conseil au collège sur les tendances du secteur, la pertinence du curriculum et les besoins en compétences de l'industrie",
-    'vol.1.role': 'Force Aérienne Brésilienne',
-    'vol.1.org':  'Carandaí, Minas Gerais, Brésil',
-    'vol.1.desc': "Aide humanitaire aux sinistrés lors d'une catastrophe naturelle",
+    'vol.0.org': "Centennial College, Canada &middot; 2024 &rarr; aujourd'hui",
+    'vol.0.desc': 'Conseil au collège sur les tendances du secteur et la pertinence du curriculum.',
+    'vol.ref': 'Référence',
 
-    // ── Langues ───────────────────────────────────────────────────────────────
+    'langs.title': 'Trois langues de travail',
+    'langs.text': 'Cette page en parle deux. Essayez le sélecteur dans le coin.',
     'lang.portuguese': 'Portugais',
-    'lang.english':    'Anglais',
-    'lang.french':     'Français',
-    'lang.native':     'Natif',
-    'lang.advanced':   'Avancé',
-	'lang.intermediate-advanced': 'Intermédiaire-Avancé',
-    'lang.cert':       'Certificat',
+    'lang.english': 'Anglais',
+    'lang.french': 'Français',
+    'lang.native': 'Natif',
+    'lang.advanced': 'Avancé',
+    'lang.intermediate-advanced': 'Intermédiaire-Avancé',
+    'lang.cert': 'Certificat',
 
-    // ── Accessibilité carrousel ───────────────────────────────────────────────
-    'carousel.prev': 'Précédent',
-    'carousel.next': 'Suivant',
-
-    // ── CV ────────────────────────────────────────────────────────────────────
-    'contact.resume': 'Télécharger le PDF',
+    'contact.title': 'Parlons-en',
+    'contact.text': "Au plaisir d'échanger en français ou en anglais",
+    'contact.mail': 'Courriel',
+    'contact.restart': 'Revenir au début',
   },
 };

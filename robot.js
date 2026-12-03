@@ -1,0 +1,416 @@
+const Guide = (() => {
+    const ARM = 17;
+    const REACH = ARM * 2;
+    const SHOULDER = { l: [-37, 8], r: [37, 8] };
+    const COLS = 6;
+    const ROWS = 4;
+    const STILL = [0b101010, 0b010101, 0b101010, 0b010101];
+    const BITS = Array.from({ length: COLS * ROWS }, (_, i) => `<rect class="rig__bit" x="${-23 + i % COLS * 8}" y="${11 + Math.floor(i / COLS) * 8}" width="6" height="6" rx="1.5" opacity=".2"/>`).join('');
+    const POSES = {
+        idle: { l: [-46, 42], r: [46, 42], tilt: 0, smile: .2, look: [0, 0] },
+        wave: { l: [-46, 42], r: [60, -25], tilt: 5, smile: 1, look: [0, 0] },
+        cheer: { l: [-60, -30], r: [60, -30], tilt: 0, smile: 1, look: [0, -.4] },
+        point: { l: [-74, 5], r: [46, 42], tilt: -3, smile: .55, look: [-.8, .3] },
+        carry: { l: [-18, 31], r: [18, 31], tilt: 2, smile: .7, look: [-.3, .5], prop: 1 },
+        lift: { l: [-28, 42], r: [28, 42], tilt: 0, smile: .45, look: [0, .9] },
+        type: { l: [-15, 37], r: [15, 37], tilt: 3, smile: 0, look: [0, 1] },
+        think: { l: [-14, 37], r: [16, -4], tilt: 8, smile: 0, look: [-.7, -.8] }
+    };
+
+    const spring = (x = 0) => ({ x, v: 0 });
+    const step = (sp, to, k, c, dt) => {
+        sp.v += ((to - sp.x) * k - sp.v * c) * dt;
+        sp.x += sp.v * dt;
+        return sp.x;
+    };
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const ease = t => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    const n = v => Math.round(v * 100) / 100;
+
+    const s = {
+        el: null,
+        p: {},
+        scale: 1,
+        calm: false,
+        x: 0,
+        y: 0,
+        px: 0,
+        py: 0,
+        vx: 0,
+        vy: 0,
+        fly: null,
+        pose: 'idle',
+        aim: null,
+        time: 0,
+        last: 0,
+        lx: spring(-46),
+        ly: spring(42),
+        rx: spring(46),
+        ry: spring(42),
+        tilt: spring(),
+        bank: spring(),
+        ant: spring(),
+        squash: spring(),
+        hop: spring(),
+        smile: spring(.2),
+        lookX: spring(),
+        lookY: spring(),
+        prop: spring(),
+        blink: 0,
+        nextBlink: 2,
+        talk: 0,
+        flip: 1,
+        pointer: null,
+        bits: [],
+        hist: [0, 0, 0, 0],
+        count: 0,
+        tick: 0,
+        boot: 0,
+        frames: new Set()
+    };
+
+    function build(body) {
+        body.innerHTML = `<svg class="rig" viewBox="-128 -128 256 256" aria-hidden="true" focusable="false">
+<defs><linearGradient id="rigFlame" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d2"/><stop offset=".42" stop-color="#f8c06a"/><stop offset="1" stop-color="#f8a51c" stop-opacity="0"/></linearGradient></defs>
+<g data-p="root">
+<g data-p="jetL"><path class="rig__flame" d="M-6.500 0C-6.500 13-3 20 0 27 3 20 6.500 13 6.500 0z"/></g>
+<g data-p="jetR"><path class="rig__flame" d="M-6.500 0C-6.500 13-3 20 0 27 3 20 6.500 13 6.500 0z"/></g>
+<rect class="rig__nozzle" x="-18.500" y="50" width="15" height="6.500" rx="2.500"/>
+<rect class="rig__nozzle" x="3.500" y="50" width="15" height="6.500" rx="2.500"/>
+<g data-p="body">
+<rect class="rig__shell" x="-33" y="-1" width="66" height="54" rx="14"/>
+<rect class="rig__screen" x="-26" y="8" width="52" height="36" rx="8"/>${BITS}
+</g>
+<g data-p="head">
+<path class="rig__stalk" data-p="stalk" d="M0-51V-64"/>
+<circle class="rig__glow" data-p="glow" r="10"/>
+<circle class="rig__bulb" data-p="bulb" r="6"/>
+<rect class="rig__shell" x="-30" y="-51" width="60" height="46" rx="13"/>
+<g data-p="face">
+<ellipse class="rig__eye" data-p="eyeL" cx="-10" cy="-33" rx="4.600" ry="4.600"/>
+<ellipse class="rig__eye" data-p="eyeR" cx="10" cy="-33" rx="4.600" ry="4.600"/>
+<path class="rig__mouth" data-p="mouth" d="M-6-19H6"/>
+</g>
+</g>
+<path class="rig__arm" data-p="armL"/>
+<path class="rig__arm" data-p="armR"/>
+<g data-p="prop" opacity="0">
+<path class="rig__box rig__box--top" d="M0-14l12 6.500-12 6.500-12-6.500z"/>
+<path class="rig__box rig__box--left" d="M-12-7.500l12 6.500v14l-12-6.500z"/>
+<path class="rig__box rig__box--right" d="M12-7.500l-12 6.500v14l12-6.500z"/>
+</g>
+<circle class="rig__pin" cx="-37" cy="8" r="2.300"/>
+<circle class="rig__pin" cx="37" cy="8" r="2.300"/>
+<circle class="rig__pin" data-p="pinL" r="2.300"/>
+<circle class="rig__pin" data-p="pinR" r="2.300"/>
+<circle class="rig__hand" data-p="handL" r="7.600"/>
+<circle class="rig__hand" data-p="handR" r="7.600"/>
+</g>
+</svg>`;
+        body.querySelectorAll('[data-p]').forEach(el => { s.p[el.dataset.p] = el; });
+        s.bits = [...body.querySelectorAll('.rig__bit')].map(el => ({ el, v: 0, o: .2 }));
+    }
+
+    function targets(t) {
+        const pose = POSES[s.pose] || POSES.idle;
+        const live = s.calm ? 0 : 1;
+        let l = [pose.l[0], pose.l[1]];
+        let r = [pose.r[0], pose.r[1]];
+        let look = pose.look;
+
+        if (s.pose === 'wave') {
+            const a = Math.sin(t * 9) * .42 * live;
+            const dx = r[0] - SHOULDER.r[0];
+            const dy = r[1] - SHOULDER.r[1];
+            r = [SHOULDER.r[0] + dx * Math.cos(a) - dy * Math.sin(a), SHOULDER.r[1] + dx * Math.sin(a) + dy * Math.cos(a)];
+        } else if (s.pose === 'cheer') {
+            const b = Math.sin(t * 11) * 8 * live;
+            l[1] += b;
+            r[1] -= b;
+        } else if (s.pose === 'type') {
+            const b = Math.sin(t * 16) * 3.6 * live;
+            l[1] += b;
+            r[1] -= b;
+        } else if (s.pose === 'carry') {
+            const b = Math.sin(t * 2.6) * 1.2 * live;
+            l[1] += b;
+            r[1] += b;
+        } else if (s.pose === 'point' && s.aim) {
+            const side = s.aim.x < s.x ? 'l' : 'r';
+            const sh = SHOULDER[side];
+            const dx = (s.aim.x - s.x) / s.scale - sh[0];
+            const dy = (s.aim.y - s.y) / s.scale - sh[1];
+            const d = Math.hypot(dx, dy) || 1;
+            const a = Math.sin(t * 3.4) * .07 * live;
+            const ux = dx / d * Math.cos(a) - dy / d * Math.sin(a);
+            const uy = dx / d * Math.sin(a) + dy / d * Math.cos(a);
+            const hand = [sh[0] + ux * (REACH + 4), sh[1] + uy * (REACH + 4)];
+            look = [clamp(dx / d, -1, 1), clamp(dy / d, -1, 1)];
+            if (side === 'l') {
+                l = hand;
+                r = [46, 42];
+            } else {
+                r = hand;
+                l = [-46, 42];
+            }
+        } else {
+            l[1] += Math.sin(t * 2.1) * 1.3 * live;
+            r[1] += Math.sin(t * 2.1 + 1.2) * 1.3 * live;
+        }
+        return { pose, l, r, look };
+    }
+
+    function arm(side, hx, hy, path, pin, hand) {
+        const sh = SHOULDER[side];
+        let dx = hx - sh[0];
+        let dy = hy - sh[1];
+        let d = Math.hypot(dx, dy) || .001;
+        if (d > REACH) {
+            dx *= REACH / d;
+            dy *= REACH / d;
+            d = REACH;
+        }
+        const a = Math.atan2(dy, dx) + Math.acos(clamp(d / (ARM * 2), -1, 1)) * (side === 'l' ? 1 : -1);
+        const ex = sh[0] + Math.cos(a) * ARM;
+        const ey = sh[1] + Math.sin(a) * ARM;
+        const fx = sh[0] + dx;
+        const fy = sh[1] + dy;
+        path.setAttribute('d', `M${sh[0]} ${sh[1]}L${n(ex)} ${n(ey)}L${n(fx)} ${n(fy)}`);
+        pin.setAttribute('cx', n(ex));
+        pin.setAttribute('cy', n(ey));
+        hand.setAttribute('cx', n(fx));
+        hand.setAttribute('cy', n(fy));
+        return [fx, fy];
+    }
+
+    function display(t, dt, speed) {
+        let rows = STILL;
+        let sweep = false;
+        if (!s.calm) {
+            if (speed > 80) {
+                const at = Math.round(Math.abs(t * 9 % (COLS * 2 - 2) - (COLS - 1)));
+                rows = Array(ROWS).fill(1 << at);
+                s.boot = 0;
+            } else if (s.boot < 1) {
+                s.boot = Math.min(1, s.boot + dt / .8);
+                sweep = true;
+                if (s.boot === 1) {
+                    s.hist = Array(ROWS).fill(0);
+                    s.tick = 0;
+                }
+            } else if (s.talk > 0) {
+                rows = Array(ROWS).fill(0);
+                for (let c = 0; c < COLS; c++) {
+                    const h = 1 + Math.floor((Math.sin(t * 13 + c * 1.9) * .5 + .5) * (ROWS - .01));
+                    for (let r = ROWS - h; r < ROWS; r++) rows[r] |= 1 << (COLS - 1 - c);
+                }
+            } else {
+                s.tick += dt;
+                if (s.tick >= .24) {
+                    s.tick = 0;
+                    s.count = (s.count + 1) % (1 << COLS);
+                    s.hist.push(s.count);
+                    s.hist.shift();
+                }
+                rows = s.hist;
+            }
+        }
+        s.bits.forEach((bit, i) => {
+            const c = i % COLS;
+            const r = Math.floor(i / COLS);
+            const q = s.boot * 1.5 - (c + r) * .1;
+            const on = sweep ? q > 0 && q < .34 : rows[r] >> (COLS - 1 - c) & 1;
+            bit.v += ((on ? 1 : 0) - bit.v) * Math.min(1, dt * 16);
+            const o = Math.round((.2 + bit.v * .8) * 40) / 40;
+            if (o === bit.o) return;
+            bit.o = o;
+            bit.el.setAttribute('opacity', o);
+        });
+    }
+
+    function frame(now) {
+        requestAnimationFrame(frame);
+        const real = clamp((now - s.last) / 1000 || .016, .001, 1);
+        const dt = Math.min(real, .034);
+        s.last = now;
+        s.time += dt;
+        const t = s.time;
+        const p = s.p;
+        const live = s.calm ? 0 : 1;
+
+        if (s.fly) {
+            const f = s.fly;
+            f.t = Math.min(1, f.t + real * 1000 / f.dur);
+            const e = ease(f.t);
+            s.x = f.x0 + (f.x1 - f.x0) * e;
+            s.y = f.y0 + (f.y1 - f.y0) * e - Math.sin(Math.PI * e) * f.lift;
+            if (f.t === 1) {
+                s.fly = null;
+                s.squash.v += 2.4;
+                f.done();
+            }
+        }
+
+        const k = 1 / s.scale;
+        s.vx += ((s.x - s.px) / real * k - s.vx) * Math.min(1, real * 14);
+        s.vy += ((s.y - s.py) / real * k - s.vy) * Math.min(1, real * 14);
+        s.px = s.x;
+        s.py = s.y;
+        const speed = Math.hypot(s.vx, s.vy);
+
+        const goal = targets(t);
+        const dragX = clamp(s.vx * .034, -11, 11);
+        const dragY = clamp(s.vy * .034, -11, 11);
+        const lx = step(s.lx, goal.l[0] - dragX, 190, 18, dt);
+        const ly = step(s.ly, goal.l[1] - dragY, 190, 18, dt);
+        const rx = step(s.rx, goal.r[0] - dragX, 190, 18, dt);
+        const ry = step(s.ry, goal.r[1] - dragY, 190, 18, dt);
+
+        const bank = step(s.bank, clamp(s.vx * .042, -19, 19), 110, 15, dt);
+        const ant = step(s.ant, clamp(-s.vx * .1, -48, 48) + Math.sin(t * 1.7) * 3 * live, 80, 5.5, dt);
+        const squash = clamp(step(s.squash, 0, 230, 12, dt), -.2, .2);
+        const hop = step(s.hop, 0, 170, 11, dt);
+        const smile = clamp(step(s.smile, goal.pose.smile, 120, 16, dt), 0, 1.15);
+        const prop = clamp(step(s.prop, goal.pose.prop || 0, 150, 15, dt), 0, 1.2);
+
+        let lookX = goal.look[0];
+        let lookY = goal.look[1];
+        if (speed > 60) {
+            lookX = clamp(s.vx / 320, -1, 1);
+            lookY = clamp(s.vy / 320, -1, 1);
+        } else if (s.pointer && now - s.pointer.at < 2600 && s.pose !== 'type' && s.pose !== 'think') {
+            lookX = clamp((s.pointer.x - s.x) / 280, -1, 1);
+            lookY = clamp((s.pointer.y - s.y) / 280, -1, 1);
+        }
+        const ex = step(s.lookX, lookX, 95, 16, dt);
+        const ey = step(s.lookY, lookY, 95, 16, dt);
+        const tilt = step(s.tilt, goal.pose.tilt - bank * .4 + ex * 2.5, 120, 13, dt);
+
+        if (s.flip < 1) s.flip = Math.min(1, s.flip + real / .7);
+        const turn = Math.cos(Math.PI * 2 * ease(s.flip));
+        const bob = Math.sin(t * 2.3) * 3.4 * live;
+        const sway = Math.sin(t * 1.3) * 1.4 * live;
+        const lift = bob + hop;
+
+        p.root.setAttribute('transform', `translate(${n(sway)} ${n(lift)}) rotate(${n(bank)}) translate(0 53) scale(${n((1 + squash * .8) * turn)} ${n(1 - squash)}) translate(0 -53)`);
+        p.head.setAttribute('transform', `translate(0 ${n(Math.sin(t * 2.3 - .7) * .9 * live)}) rotate(${n(tilt)} 0 -5)`);
+        p.face.setAttribute('transform', `translate(${n(ex * 3.6)} ${n(ey * 2.6)})`);
+
+        const rad = ant * Math.PI / 180;
+        const tx = Math.sin(rad) * 13;
+        const ty = -51 - Math.cos(rad) * 13;
+        const bx = Math.sin(rad) * 16;
+        const by = -51 - Math.cos(rad) * 16;
+        const pulse = Math.sin(t * (s.pose === 'think' ? 9 : 3.2)) * live;
+        p.stalk.setAttribute('d', `M0 -51Q0 -58 ${n(tx)} ${n(ty)}`);
+        p.bulb.setAttribute('cx', n(bx));
+        p.bulb.setAttribute('cy', n(by));
+        p.glow.setAttribute('cx', n(bx));
+        p.glow.setAttribute('cy', n(by));
+        p.glow.setAttribute('r', n(9.5 + pulse * 2.2));
+        p.glow.setAttribute('opacity', n(.2 + pulse * .1));
+
+        s.nextBlink -= dt;
+        if (s.nextBlink <= 0) {
+            s.blink = .15;
+            s.nextBlink = 2.2 + Math.random() * 3.6;
+        }
+        s.blink = Math.max(0, s.blink - dt);
+        const lid = s.blink > 0 ? 1 - Math.sin(Math.PI * (1 - s.blink / .15)) * .9 : 1;
+        p.eyeL.setAttribute('ry', n(4.6 * lid));
+        p.eyeR.setAttribute('ry', n(4.6 * lid));
+
+        s.talk = Math.max(0, s.talk - dt);
+        const open = s.talk > 0 ? Math.abs(Math.sin(t * 17)) * 5 * live : 0;
+        const mw = 6 + 3 * smile;
+        const my = -19.5 - smile * 1.5;
+        const depth = (10 * smile + open) * 1.25;
+        p.mouth.setAttribute('d', `M${n(-mw)} ${n(my)}H${n(mw)}C${n(mw)} ${n(my + depth)} ${n(-mw)} ${n(my + depth)} ${n(-mw)} ${n(my)}Z`);
+        p.mouth.style.stroke = smile > .4 || open > 1 ? '#f8a51c' : '#555555';
+
+        const thrust = .8 + Math.min(1.1, speed * .0022) + Math.max(0, -s.vy) * .0011;
+        const flick = 1 + (Math.sin(t * 47) * .09 + Math.sin(t * 31 + 1) * .07) * live;
+        const flack = 1 + (Math.sin(t * 43 + 2) * .09 + Math.sin(t * 29) * .07) * live;
+        p.jetL.setAttribute('transform', `translate(-11 54) scale(${n(1.08 - thrust * .1)} ${n(thrust * flick)})`);
+        p.jetR.setAttribute('transform', `translate(11 54) scale(${n(1.08 - thrust * .1)} ${n(thrust * flack)})`);
+
+        const hl = arm('l', lx, ly, p.armL, p.pinL, p.handL);
+        const hr = arm('r', rx, ry, p.armR, p.pinR, p.handR);
+        p.prop.setAttribute('opacity', n(clamp(prop * 1.6, 0, 1)));
+        p.prop.setAttribute('transform', `translate(${n((hl[0] + hr[0]) / 2)} ${n((hl[1] + hr[1]) / 2 - 2)}) scale(${n(Math.max(.01, prop))})`);
+        display(t, dt, speed);
+
+        s.el.style.transform = `translate3d(${n(s.x)}px, ${n(s.y)}px, 0)`;
+        s.frames.forEach(cb => cb(s.x, s.y, lift * s.scale));
+    }
+
+    function snap(x, y) {
+        if (s.fly) {
+            const f = s.fly;
+            s.fly = null;
+            f.done();
+        }
+        s.x = s.px = x;
+        s.y = s.py = y;
+        s.vx = s.vy = 0;
+    }
+
+    function flyTo(x, y, o = {}) {
+        if (s.fly) {
+            const f = s.fly;
+            s.fly = null;
+            f.done();
+        }
+        const d = Math.hypot(x - s.x, y - s.y);
+        if (s.calm || d < 2) {
+            snap(x, y);
+            return Promise.resolve();
+        }
+        return new Promise(done => {
+            s.fly = {
+                x0: s.x,
+                y0: s.y,
+                x1: x,
+                y1: y,
+                t: 0,
+                dur: o.dur || clamp(440 + d * .62, 560, 1180),
+                lift: o.lift === undefined ? Math.min(64, d * .16) : o.lift,
+                done
+            };
+            s.squash.v -= 1.6;
+        });
+    }
+
+    function init(el, body) {
+        s.el = el;
+        build(body);
+        window.addEventListener('pointermove', e => {
+            if (e.pointerType === 'mouse') s.pointer = { x: e.clientX, y: e.clientY, at: performance.now() };
+        }, { passive: true });
+        requestAnimationFrame(frame);
+    }
+
+    return {
+        init,
+        snap,
+        flyTo,
+        size(bot) { s.scale = bot / 128; },
+        pose(name, aim) {
+            s.pose = POSES[name] ? name : 'idle';
+            s.aim = aim || null;
+        },
+        calm(on) { s.calm = on; },
+        spin() { if (!s.calm) s.flip = 0; },
+        hop() {
+            if (s.calm) return;
+            s.hop.v = -250;
+            s.squash.v -= 2;
+        },
+        talk(seconds) { s.talk = seconds; },
+        pos() { return { x: s.x, y: s.y }; },
+        onFrame(cb) {
+            s.frames.add(cb);
+            return () => s.frames.delete(cb);
+        }
+    };
+})();
