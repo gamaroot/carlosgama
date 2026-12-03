@@ -1398,6 +1398,10 @@ kbd {
 .lm .lm--line { fill: none; stroke-width: 1.4; }
 .lm .lm--ink { fill: #bfb8ab; stroke-width: 2; }
 .lm .lm--dot { fill: #bfb8ab; stroke: none; }
+.lm .nd path, .lm .nd circle { stroke-width: 1.2; stroke-miterlimit: 8; }
+.lm .nd .lm--line { stroke-width: .8; }
+.lm .nd .lm--shade { fill: #d8d2c6; stroke-width: .9; }
+.lm .nd .lm--lite { fill: #f3f0ea; stroke: none; }
 .stn__r { stroke: var(--orange); stroke-width: 2.4; opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; }
 .stn__d { fill: #fff; stroke: var(--ink); stroke-width: 2.6; transition: fill .3s var(--ease); }
 .stn text { fill: var(--muted); transition: fill .3s var(--ease); }

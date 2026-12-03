@@ -8,7 +8,8 @@ const Env = (() => {
         peach: ['#fdf8ee', '#faeeda', '#f5e1c4', '#e9cda4'],
         amber: ['#fdefd2', '#fbe2b4', '#f7d192', '#ebb565'],
         stone: ['#fbf3e4', '#f5e6cd', '#ecd5b0', '#dcb682'],
-        gold: ['#fde9c0', '#f9d594', '#f2bf68', '#e0a03c']
+        gold: ['#fde9c0', '#f9d594', '#f2bf68', '#e0a03c'],
+        glass: ['#f4bd62', '#eaa53c', '#d98d22', '#bd7410']
     };
     const PLACES = [
         ['skyline', 12.5, -21, 1, 9, 6, 1],
@@ -28,15 +29,18 @@ uniform float uGrow;
 uniform float uNear;
 uniform float uFar;
 attribute vec3 onormal;
+attribute vec4 face;
 varying vec3 vN;
 varying vec3 vO;
 varying vec3 vP;
+varying vec4 vF;
 varying float vFog;
 void main() {
     vec4 mv = modelViewMatrix * vec4(position + onormal * uGrow, 1.0);
     vN = normalMatrix * normal;
     vO = normal;
     vP = position;
+    vF = face;
     vFog = max(smoothstep(uNear, uFar, -mv.z), 1.0 - smoothstep(5.5, 9.5, -mv.z));
     gl_Position = projectionMatrix * mv;
 }`;
@@ -53,6 +57,7 @@ uniform float uLine;
 varying vec3 vN;
 varying vec3 vO;
 varying vec3 vP;
+varying vec4 vF;
 varying float vFog;
 float box(vec2 p, vec2 b, float r) {
     vec2 q = abs(p) - b + r;
@@ -88,10 +93,14 @@ void main() {
             m = max(m, dotAt(p, vec2(0.2, -0.7), 0.085));
         }
     }
-    if (uKind > 3.5 && abs(vO.y) < 0.5) {
-        vec2 g = (abs(vO.x) > 0.5 ? vP.zy : vP.xy) * vec2(2.7, 1.9);
-        vec2 f = abs(fract(g) - 0.5);
-        m = (1.0 - smoothstep(0.2, 0.27, f.x)) * (1.0 - smoothstep(0.26, 0.33, f.y)) * 0.6;
+    if (uKind > 3.5 && vF.w > 0.0) {
+        vec2 room = vF.zw - vec2(0.36, 0.74);
+        vec2 n = floor(room / vec2(0.36, 0.5) + 0.001);
+        vec2 g = (vF.xy - vec2(0.18, 0.5)) / max(room, vec2(0.001));
+        if (min(n.x, n.y) > 0.5 && min(g.x, g.y) > 0.0 && max(g.x, g.y) < 1.0) {
+            vec2 f = abs(fract(g * n) - 0.5);
+            m = (1.0 - smoothstep(0.24, 0.3, f.x)) * (1.0 - smoothstep(0.27, 0.33, f.y)) * 0.6;
+        }
     }
     c = mix(c, uInk, max(m, uLine));
     vec2 q = (gl_FragCoord.xy / uView - 0.5) * vec2(1.0, 0.85);
@@ -297,15 +306,18 @@ void main() {
         const count = chunks.reduce((sum, g) => sum + g.attributes.position.count, 0);
         const pos = new Float32Array(count * 3);
         const nor = new Float32Array(count * 3);
+        const face = new Float32Array(count * 4);
         let at = 0;
         chunks.forEach(g => {
-            pos.set(g.attributes.position.array, at);
-            nor.set(g.attributes.normal.array, at);
-            at += g.attributes.position.count * 3;
+            pos.set(g.attributes.position.array, at * 3);
+            nor.set(g.attributes.normal.array, at * 3);
+            if (g.attributes.face) face.set(g.attributes.face.array, at * 4);
+            at += g.attributes.position.count;
         });
         const out = new T.BufferGeometry();
         out.setAttribute('position', new T.BufferAttribute(pos, 3));
         out.setAttribute('normal', new T.BufferAttribute(nor, 3));
+        out.setAttribute('face', new T.BufferAttribute(face, 4));
         return hull(T, out);
     }
 
@@ -339,6 +351,84 @@ void main() {
         return flat;
     }
 
+    function skin(T, quads) {
+        const pos = [];
+        const nor = [];
+        quads.forEach(([points, normals]) => {
+            [[0, 1, 2], [0, 2, 3]].forEach(pick => {
+                const [a, b, c] = pick.map(i => points[i]);
+                const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+                const v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+                const cross = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+                if (Math.hypot(...cross) < 1e-9) return;
+                const out = pick.reduce((sum, i) => sum + cross[0] * normals[i][0] + cross[1] * normals[i][1] + cross[2] * normals[i][2], 0);
+                (out < 0 ? [pick[0], pick[2], pick[1]] : pick).forEach(i => {
+                    pos.push(...points[i]);
+                    nor.push(...normals[i]);
+                });
+            });
+        });
+        const g = new T.BufferGeometry();
+        g.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3));
+        g.setAttribute('normal', new T.BufferAttribute(new Float32Array(nor), 3));
+        return g;
+    }
+
+    function spun(T, profile, sides, soft) {
+        const at = (r, y, a) => [Math.cos(a) * r, y, Math.sin(a) * r];
+        const lean = profile.slice(1).map(([r, y], i) => {
+            const len = Math.hypot(r - profile[i][0], y - profile[i][1]) || 1;
+            return [(y - profile[i][1]) / len, (profile[i][0] - r) / len];
+        });
+        const blend = (i, step) => {
+            if (!soft) return lean[i];
+            const j = clamp(i + step, 0, lean.length - 1);
+            const len = Math.hypot(lean[i][0] + lean[j][0], lean[i][1] + lean[j][1]) || 1;
+            return [(lean[i][0] + lean[j][0]) / len, (lean[i][1] + lean[j][1]) / len];
+        };
+        const quads = [];
+        lean.forEach((unused, i) => {
+            const [r0, y0] = profile[i];
+            const [r1, y1] = profile[i + 1];
+            const n0 = blend(i, -1);
+            const n1 = blend(i, 1);
+            for (let j = 0; j < sides; j++) {
+                const a = j / sides * Math.PI * 2;
+                const b = (j + 1) / sides * Math.PI * 2;
+                quads.push([[at(r0, y0, a), at(r0, y0, b), at(r1, y1, b), at(r1, y1, a)], [at(n0[0], n0[1], a), at(n0[0], n0[1], b), at(n1[0], n1[1], b), at(n1[0], n1[1], a)]]);
+            }
+        });
+        return skin(T, quads);
+    }
+
+    function fin(T, levels, turn) {
+        const ring = ([y, inner, outer, half]) => [[inner, y, -half], [outer, y, -half], [outer, y, half], [inner, y, half]];
+        const quads = [];
+        const side = (points, core) => {
+            const u = points[1].map((v, i) => v - points[0][i]);
+            const w = points[3].map((v, i) => v - points[0][i]);
+            const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+            const out = [0, 1, 2].reduce((sum, i) => sum + n[i] * ((points[0][i] + points[1][i] + points[2][i] + points[3][i]) / 4 - core[i]), 0);
+            const len = Math.hypot(...n) * (out < 0 ? -1 : 1);
+            const unit = n.map(v => v / len);
+            quads.push([points, [unit, unit, unit, unit]]);
+        };
+        for (let i = 0; i < levels.length - 1; i++) {
+            const low = ring(levels[i]);
+            const high = ring(levels[i + 1]);
+            const core = [(levels[i][1] + levels[i][2]) / 2, (levels[i][0] + levels[i + 1][0]) / 2, 0];
+            for (let k = 0; k < 3; k++) side([low[k], low[k + 1], high[k + 1], high[k]], core);
+        }
+        const top = levels[levels.length - 1];
+        side(ring(top), [(top[1] + top[2]) / 2, top[0] - 1, 0]);
+        return skin(T, quads).rotateY(turn);
+    }
+
+    const flat = g => {
+        const out = g.toNonIndexed();
+        out.computeVertexNormals();
+        return out;
+    };
     const box = (T, w, h, d, x, y, z) => new T.BoxGeometry(w, h, d).translate(x, y + h / 2, z);
     const pole = (T, low, high, h, x, y, z, sides) => new T.CylinderGeometry(high, low, h, sides || 8).translate(x, y + h / 2, z);
     const put = (g, x, y, z, turn, size) => g.scale(size || 1, size || 1, size || 1).rotateY(turn || 0).translate(x, y, z);
@@ -368,8 +458,49 @@ void main() {
         return put(plate(T, top.concat(low), .08), x, 0, z, turn);
     }
 
-    function tree(T, x, z, size) {
-        return [put(pole(T, .08, .06, .6, 0, 0, 0, 5), x, 0, z, 0, size), put(new T.ConeGeometry(.46, 1.3, 7).translate(0, 1.2, 0), x, 0, z, 0, size)];
+    function office(T, w, h, d, x, z) {
+        const g = new T.BoxGeometry(w, h, d).toNonIndexed();
+        const nor = g.attributes.normal;
+        const uv = g.attributes.uv;
+        const face = new Float32Array(nor.count * 4);
+        for (let i = 0; i < nor.count; i++) {
+            const across = Math.abs(nor.getX(i)) > .5 ? d : w;
+            const up = Math.abs(nor.getY(i)) > .5 ? 0 : h;
+            face.set([uv.getX(i) * across, uv.getY(i) * up, across, up], i * 4);
+        }
+        g.setAttribute('face', new T.BufferAttribute(face, 4));
+        return g.translate(x, h / 2, z);
+    }
+
+    function leafy(T, x, z, size, turn) {
+        return [
+            pole(T, .08, .06, .8, 0, .2, 0, 5),
+            new T.SphereGeometry(.52, 8, 5).scale(1, .84, 1).translate(0, 1.22, 0),
+            new T.SphereGeometry(.36, 7, 5).translate(.38, 1, .1),
+            new T.SphereGeometry(.32, 7, 5).translate(-.34, 1.06, -.14)
+        ].map(part => put(part, x, 0, z, turn, size));
+    }
+
+    function isle(T, x, z, rx, rz, seed, depth) {
+        const points = [];
+        for (let i = 0; i < 30; i++) {
+            const a = i / 30 * Math.PI * 2;
+            const r = 1 + Math.sin(a * 2 + seed) * .14 + Math.sin(a * 3 + seed * 2.1) * .09 + Math.sin(a * 5 + seed * .7) * .05;
+            points.push([Math.cos(a) * rx * r, Math.sin(a) * rz * r]);
+        }
+        return plate(T, points, depth).translate(x, 0, z);
+    }
+
+    function arch(T, span, rise, width) {
+        const top = [];
+        const low = [];
+        for (let i = 0; i <= 12; i++) {
+            const x = (i / 12 - .5) * span;
+            const y = Math.sin(i / 12 * Math.PI) * rise;
+            top.push(new T.Vector2(x, y + .1));
+            low.unshift(new T.Vector2(x, y));
+        }
+        return new T.ExtrudeGeometry(new T.Shape(top.concat(low)), { depth: width, bevelEnabled: false }).translate(0, 0, -width / 2);
     }
 
     function palm(T, x, z, size, turn) {
@@ -390,20 +521,43 @@ void main() {
     }
 
     function scenery(T) {
-        const tower = rock(T, [[1, 0], [.62, .9], [.44, 2.4], [.34, 8.6], [.34, 8.9], [1.05, 9.15], [1.18, 9.45], [1.12, 9.85], [.72, 10.2], [.42, 10.35], [.32, 11.9], [.5, 12], [.5, 12.35], [.26, 12.5], [.12, 12.8], [.05, 15], [0, 15.05]], 12, 0, 0);
-        const blocks = [[-3.2, -1, 1.7, 1.7, 7.6], [-5.2, .6, 1.5, 1.5, 5.4], [-1.7, 1.3, 1.3, 1.3, 4.2], [2.6, -.6, 1.8, 1.6, 8.2], [4.6, .8, 1.4, 1.4, 6], [6.4, -.8, 1.6, 1.6, 4.6], [-7, -.6, 1.6, 1.4, 6.6], [3.5, 2, 1.2, 1.2, 3.2], [-4.4, 2.2, 1.2, 1.1, 2.8], [1.2, -2.4, 1.5, 1.5, 6.8]];
+        const m = 15 / 553.3;
+        const metres = points => points.map(point => point.map(v => v * m));
+        const legs = [0, 1, 2].map(i => fin(T, metres([[0, 2, 31.5, 4.6], [8, 2, 28.6, 4.2], [20, 2, 26.2, 3.9], [40, 2, 24, 3.6], [70, 2, 22, 3.3], [110, 2, 20, 3], [160, 2, 17.8, 2.75], [220, 2, 15.3, 2.5], [280, 2, 12.7, 2.25], [333.5, 2, 10.6, 2.05]]), i * Math.PI * 2 / 3));
+        const shaft = [
+            flat(pole(T, 5.6 * m, 5.6 * m, 443 * m, 0, 0, 0, 6)),
+            flat(pole(T, 19 * m, 17.5 * m, 6 * m, 0, 0, 0, 6)),
+            flat(pole(T, 7.3 * m, 7.3 * m, 6 * m, 0, 366 * m, 0, 6)),
+            spun(T, metres([[4, 333.6], [13, 333.2], [17.9, 333.2], [19.9, 333.7], [21.35, 335.15], [21.9, 337.1], [21.35, 339.05], [19.9, 340.5], [18.25, 341], [17, 341.1]]), 28, true),
+            spun(T, metres([[17, 341.3], [21.6, 341.3], [22.6, 344.6], [23, 344.6], [23.5, 349.8], [23.5, 354.8], [23.2, 355.2], [23.2, 356], [17.2, 356], [17.2, 364.5], [16.6, 365.6], [8, 366.4], [4, 366.4]]), 28),
+            spun(T, metres([[4, 441.5], [5.6, 442], [7.6, 444.4], [8.2, 445.6], [8.2, 447.4], [7.4, 448.2], [5.6, 450.6], [4.25, 451.8], [4.25, 487], [3.15, 489.6], [3.15, 503], [1.8, 505.4], [1.8, 522.5], [1.3, 524.4], [1.3, 539.5], [.95, 541], [0, 541]]), 16)
+        ];
+        const glazing = [
+            spun(T, metres([[20.5, 341.6], [21.95, 341.6], [22.9, 344.3], [21, 344.3]]), 28),
+            spun(T, metres([[22, 345.6], [23.5, 345.6], [23.75, 348.2], [22, 348.2]]), 28),
+            spun(T, metres([[22, 350.4], [23.95, 350.4], [23.95, 353.6], [22, 353.6]]), 28),
+            spun(T, metres([[7, 445.8], [8.55, 445.8], [8.55, 447.2], [7, 447.2]]), 16),
+            spun(T, metres([[3, 487], [4.5, 487], [4.5, 489.6], [3, 489.6]]), 16),
+            spun(T, metres([[2, 503], [3.35, 503], [3.35, 505.4], [2, 505.4]]), 16),
+            spun(T, metres([[1, 522.5], [2, 522.5], [2, 524.4], [1, 524.4]]), 16),
+            spun(T, metres([[0, 541], [1, 541], [.8, 552.4], [0, 553.3]]), 12)
+        ].concat([0, 1, 2].map(i => box(T, .9 * m, 318 * m, 2.6 * m, 4.9 * m, 14 * m, 0).rotateY(Math.PI / 3 + i * Math.PI * 2 / 3)));
+        legs.concat(shaft, glazing).forEach(part => part.rotateY(.5));
+        const blocks = [[-3.2, -1, 1.7, 1.7, 7.6], [-5.2, .6, 1.5, 1.5, 5.4], [-1.7, 1.3, 1.3, 1.3, 4.2], [2.6, -.6, 1.8, 1.6, 8.2], [4.6, .8, 1.4, 1.4, 6], [6.4, -.8, 1.6, 1.6, 4.6], [-7, -.6, 1.6, 1.4, 6.6], [5.5, 2.7, 1.2, 1.2, 3.2], [-4.4, 2.2, 1.2, 1.1, 2.8], [1.2, -2.4, 1.5, 1.5, 6.8]];
         const towers = [];
         blocks.forEach(([x, z, w, d, h], i) => {
-            towers.push(box(T, w, h, d, x, 0, z));
+            towers.push(office(T, w, h, d, x, z));
             if (i % 2 === 0) towers.push(box(T, w * .62, .8, d * .62, x, h, z));
             if (i % 3 === 0) towers.push(pole(T, .05, .03, 1.5, x, h + (i % 2 === 0 ? .8 : 0), z, 4));
         });
-        const dome = [pole(T, 2, 2, .5, .4, 0, 3.4, 18), new T.SphereGeometry(1.94, 18, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, .55, 1).translate(.4, .5, 3.4)];
+        const dome = [pole(T, 2, 2, .5, 2.6, 0, 3.3, 18), new T.SphereGeometry(1.94, 18, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, .55, 1).translate(2.6, .5, 3.3)];
 
-        const isle = (x, z, rx, rz) => pole(T, 1.06, 1, .3, 0, 0, 0, 16).scale(rx, 1, rz).translate(x, 0, z);
-        const land = [isle(0, 0, 3.4, 2.2), isle(-2.6, 3.4, 2.2, 1.5), isle(2.2, -3.6, 2.6, 1.6)];
-        const green = [[-1.6, .4, 1.1], [-.4, -.8, .9], [.9, .5, 1.2], [1.9, -.5, .8], [-3.2, 3.2, 1], [-2, 3.9, .8], [1.4, -3.4, 1], [2.9, -3.9, 1.15], [3.4, -3, .8]].flatMap(([x, z, size]) => tree(T, x, z, size));
-        const light = [pole(T, .26, .17, 1.7, -.2, .3, 1.1, 8), pole(T, .26, .26, .1, -.2, 2, 1.1, 8), new T.ConeGeometry(.2, .36, 8).translate(-.2, 2.28, 1.1)];
+        const isles = [[.2, .4, 3.3, 1.9, 1, .3], [2.7, -3.5, 2.3, 1.3, 4, .27], [-2.3, 3.9, 2.5, 1.4, 7, .24], [-4, -2.3, 1.2, .8, 9, .33]];
+        const land = isles.map(([x, z, rx, rz, seed, depth]) => isle(T, x, z, rx, rz, seed, depth));
+        const rim = isles.map(([x, z, rx, rz, seed]) => isle(T, x, z, rx + .42, rz + .36, seed, .1));
+        const green = [[-1.9, .5, 1.05], [-.7, -.5, .9], [.5, .9, 1.15], [1.6, -.2, 1], [2.5, .7, .85], [-.3, 1.3, .8], [2.1, -3.4, 1], [3.2, -3.8, .9], [3.6, -3.1, .75], [-4, -2.3, .85], [-4.1, 3.7, .7]].flatMap(([x, z, size], i) => leafy(T, x, z, size, i * 1.7));
+        const strips = [put(new T.BoxGeometry(2.9, .04, .24), -1.95, .26, 3.9, .1), put(new T.BoxGeometry(2, .04, .2), -2, .26, 3.9, -.55)];
+        const dock = [put(arch(T, 1.7, .35, .28), 1.95, .26, -1.65, .905), box(T, .3, .16, 1.5, 1.5, .1, 2.9)].concat(boat(T, 2.3, 3.3, .6, .3));
 
         const peak = rock(T, [[4.6, 0], [4, 1.6], [3.1, 3.6], [2.1, 5.8], [1.2, 7.6], [.55, 8.8], [.3, 9.3], [0, 9.35]], 9, .22, 3);
         const half = [[.11, 0], [.085, .7], [.47, .745], [.48, .8], [.1, .855], [.045, .875]];
@@ -430,8 +584,8 @@ void main() {
 
         const water = spots => spots.map(([x, z, length, turn]) => wave(T, x, z, length, turn));
         return {
-            skyline: [{ geo: fuse(T, [tower]), tone: 'gold' }, { geo: fuse(T, towers), tone: 'stone', kind: 4 }, { geo: fuse(T, dome), tone: 'stone' }],
-            islands: [{ geo: fuse(T, land.concat(light)), tone: 'stone' }, { geo: fuse(T, green), tone: 'amber' }],
+            skyline: [{ geo: fuse(T, legs.concat(shaft)), tone: 'gold', edge: .03 }, { geo: fuse(T, glazing), tone: 'glass', edge: .02 }, { geo: fuse(T, towers), tone: 'stone', kind: 4 }, { geo: fuse(T, dome), tone: 'stone' }],
+            islands: [{ geo: fuse(T, rim), tone: 'peach' }, { geo: fuse(T, land.concat(dock)), tone: 'stone' }, { geo: fuse(T, green.concat(strips)), tone: 'amber' }],
             harbour: [{ geo: fuse(T, water([[-3, 3, 3, .2], [2.4, -1, 3.4, -.1], [-1.4, -5, 2.8, .3], [3.6, 5, 2.6, 0], [-4.4, -9, 3, -.2]]).concat(boat(T, -3.4, -2, 1, .5), boat(T, 3.2, -7, .8, -.4), box(T, 1.9, .34, .7, 1.6, 0, 3.4), box(T, 1.2, .3, .5, 1.5, .34, 3.4))), tone: 'stone' }],
             corcovado: [{ geo: fuse(T, [peak]), tone: 'stone' }, { geo: fuse(T, christ), tone: 'gold' }],
             sugarloaf: [{ geo: fuse(T, [loaf, urca]), tone: 'stone' }, { geo: fuse(T, cable), tone: 'gold' }],
@@ -440,8 +594,8 @@ void main() {
         };
     }
 
-    function material(T, cache, tone, kind, line, wide) {
-        const key = `${tone}${kind}${line}${wide}`;
+    function material(T, cache, tone, kind, line, wide, edge) {
+        const key = `${tone}${kind}${line}${wide}${edge}`;
         if (cache[key]) return cache[key];
         const c = TONES[tone].map(hex => new T.Vector3(...rgb(hex)));
         cache[key] = new T.ShaderMaterial({
@@ -455,7 +609,7 @@ void main() {
                 uInk: { value: c[3] },
                 uKind: { value: kind },
                 uLine: { value: line },
-                uGrow: { value: line ? (wide ? .06 : .04) : 0 },
+                uGrow: { value: line ? edge || (wide ? .06 : .04) : 0 },
                 uPaper: s.shared.uPaper,
                 uView: s.shared.uView,
                 uNear: wide ? s.shared.uWideNear : s.shared.uNear,
@@ -507,7 +661,7 @@ void main() {
             const group = new T.Group();
             kit[name].forEach(piece => {
                 const mesh = new T.Mesh(piece.geo, material(T, cache, piece.tone, piece.kind || 0, 0, 1));
-                mesh.add(new T.Mesh(piece.geo, material(T, cache, piece.tone, piece.kind || 0, 1, 1)));
+                mesh.add(new T.Mesh(piece.geo, material(T, cache, piece.tone, piece.kind || 0, 1, 1, piece.edge)));
                 group.add(mesh);
             });
             s.sets.push({ group, bx, bz, flip });
