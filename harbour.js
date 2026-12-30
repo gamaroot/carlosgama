@@ -53,6 +53,7 @@ float noise(vec2 p) {
 }
 void main() {
     vec3 c;
+    float glint = 0.0;
     if (uKind < 1.5) {
         float broad = noise(vAt * vec2(0.09, 0.16) + uTime * 0.01);
         c = mix(vec3(0.735, 0.858, 0.892), vec3(0.8, 0.899, 0.919), smoothstep(0.25, 0.8, broad));
@@ -61,14 +62,17 @@ void main() {
         c = mix(c, vec3(0.67, 0.815, 0.86), smoothstep(0.75, 0.35, chop) * 0.34 * near);
         c = mix(c, vec3(0.955, 0.985, 0.985), smoothstep(1.32, 1.56, chop) * 0.7 * near);
         c = mix(c, vec3(0.875, 0.937, 0.932), uKind * 0.7);
+        glint = smoothstep(1.2, 1.56, chop) * near;
     } else {
         c = uKind < 2.5 ? vec3(0.976, 0.958, 0.922) : vec3(0.79, 0.71, 0.585);
     }
     float far = smoothstep(22.0, 68.0, vFar);
-    gl_FragColor = vec4(mix(c, uPaper, max(far, veil())), 1.0);
+    if (uKind < 1.5) c *= mix(vec3(1.0), vec3(0.42, 0.78, 1.12), uLamp * 0.8);
+    c = c * uTint + glint * vec3(0.2, 0.24, 0.32) * uLamp;
+    gl_FragColor = vec4(mix(c, air(), max(far, veil())), 1.0);
 }`;
 
-    const s = { T: null, lib: null, coasts: [], shoals: [], time: null, ax: 1 };
+    const s = { T: null, lib: null, coasts: [], shoals: [], ax: 1 };
 
     const local = ([east, north]) => [(north - HOME.north) * KM, (east - HOME.east) * KM];
 
@@ -207,9 +211,8 @@ void main() {
             s.T = T;
             s.lib = lib;
             const group = new T.Group();
-            s.time = { value: 0 };
             const skin = frag(veil);
-            const paint = kind => new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: skin, side: T.DoubleSide, depthTest: false, depthWrite: false, uniforms: uniforms({ uTime: s.time, uKind: { value: kind } }) });
+            const paint = kind => new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: skin, side: T.DoubleSide, depthTest: false, depthWrite: false, uniforms: uniforms({ uKind: { value: kind } }) });
             const inks = [0, 1, 2, 3].map(paint);
             const lay = (parent, g, kind, order) => {
                 const mesh = new T.Mesh(g, inks[kind]);
@@ -248,8 +251,7 @@ void main() {
             });
         },
         wet: (x, z) => s.coasts.some(({ line }) => inside(line, x / s.ax, z) || rimGap(line, x / s.ax, z) < .7),
-        draw(t, z) {
-            s.time.value = t;
+        draw(z) {
             s.coasts.forEach(({ group }, i) => { group.visible = s.shoals[i].visible = i ? z < -100 : z > -70; });
         }
     };

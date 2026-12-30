@@ -3,7 +3,6 @@ const Env = (() => {
     const HOLDS = [8, 15, 16];
     const FOV = 55;
     const SOURCE = 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.min.js';
-    const PAPER = [252 / 255, 251 / 255, 248 / 255];
     const FLOOR = -6.2;
     const TONES = {
         peach: ['#fdf8ee', '#faeeda', '#f5e1c4', '#e9cda4'],
@@ -25,6 +24,16 @@ const Env = (() => {
     ];
     const ROOM = { skyline: [10, 6.5], corcovado: [5.6, 5.6], sugarloaf: [12, 9, -6, -2], beach: [7, 7, .7, 2] };
     const WATER = [[9.5, -106, 12, 5, 16, 4.6], [-10.5, -143, -16.5, 8.5, 18, 5.2]];
+    const MAST = '#ff4a35';
+    const LAMPS = {
+        skyline: [
+            { spot: [0, 15.05, 0], size: .62, colour: MAST, mode: 2 },
+            { spot: [-3.2, 9.9, -1], size: .3, colour: MAST, mode: 2, phase: 1.3 },
+            { spot: [2.5, 9.7, -1.2], size: .3, colour: MAST, mode: 2, phase: .7 },
+            { spot: [-4.3, 8.9, -2.75], size: .28, colour: MAST, mode: 2, phase: 1.9 },
+            { spot: [.8, 8.3, -2.45], size: .28, colour: MAST, mode: 2, phase: .3 }
+        ]
+    };
     const TOUR = { x: 1.7, z: 5.6, east: 1.16, north: -1.02, speed: .1 };
 
     const VERT = `
@@ -51,39 +60,50 @@ void main() {
     gl_Position = projectionMatrix * mv;
 }`;
 
-    const FRAG = `
+    const FRAG = `${Sky.AIR}
 uniform vec3 uA;
 uniform vec3 uB;
 uniform vec3 uC;
 uniform vec3 uInk;
-uniform vec3 uPaper;
-uniform vec2 uView;
-uniform vec4 uQuiet;
+uniform vec4 uShine;
+uniform float uKeep;
 uniform float uKind;
 uniform float uLine;
 varying vec3 vN;
 varying vec4 vF;
 varying float vFog;
+float chance(vec2 p) {
+    return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453);
+}
 void main() {
     float d = dot(normalize(vN), normalize(vec3(-0.5, 0.75, 0.45)));
     vec3 c = mix(uC, uB, smoothstep(-0.12, -0.06, d));
     c = mix(c, uA, smoothstep(0.42, 0.48, d));
     float m = 0.0;
+    float lit = 0.0;
+    vec3 bulb = uShine.rgb;
     if (uKind > 3.5 && vF.w > 0.0) {
         vec2 room = vF.zw - vec2(0.36, 0.74);
         vec2 n = floor(room / vec2(0.36, 0.5) + 0.001);
         vec2 g = (vF.xy - vec2(0.18, 0.5)) / max(room, vec2(0.001));
         if (min(n.x, n.y) > 0.5 && min(g.x, g.y) > 0.0 && max(g.x, g.y) < 1.0) {
             vec2 f = abs(fract(g * n) - 0.5);
-            m = (1.0 - smoothstep(0.24, 0.3, f.x)) * (1.0 - smoothstep(0.27, 0.33, f.y)) * 0.6;
+            m = (1.0 - smoothstep(0.24, 0.3, f.x)) * (1.0 - smoothstep(0.27, 0.33, f.y));
+            vec2 pick = floor(g * n) + floor(vF.zw * 20.0 + 0.5) * vec2(1.7, 3.1);
+            float luck = chance(pick);
+            lit = m * smoothstep(luck, luck + 0.12, uLamp * 0.62);
+            bulb = mix(vec3(1.0, 0.78, 0.42), vec3(1.0, 0.93, 0.74), chance(pick + 7.7)) * (0.72 + 0.28 * chance(pick + 3.1));
+            m *= 0.6;
         }
     }
     c = mix(c, uInk, max(m, uLine));
+    bulb *= mix(vec3(1.0), c, uKeep);
+    lit = max(lit, uShine.a * uLamp * (1.0 - uLine));
     vec2 q = (gl_FragCoord.xy / uView - 0.5) * vec2(1.0, 0.85);
     float mid = 1.0 - smoothstep(0.16, 0.5, length(q));
-    vec2 gap = max(abs(gl_FragCoord.xy / uView - uQuiet.xy) - uQuiet.zw, 0.0);
-    float calm = (1.0 - smoothstep(0.0, 0.11, length(gap))) * 0.86;
-    gl_FragColor = vec4(mix(c, uPaper, max(vFog, max(mid * 0.62, calm))), 1.0);
+    float calm = hush(gl_FragCoord.xy / uView) * 0.86;
+    vec3 dim = mix(c * uTint, air(), max(vFog, max(mid * 0.62, calm)));
+    gl_FragColor = vec4(mix(dim, bulb, lit * (1.0 - max(vFog * 0.8, max(mid * 0.5, calm)))), 1.0);
 }`;
 
     const s = {
@@ -98,6 +118,7 @@ void main() {
         shared: null,
         index: 0,
         cam: null,
+        hour: 0,
         tween: null,
         ax: 1,
         calm: false,
@@ -332,7 +353,7 @@ void main() {
 
     function leafy(T, x, z, size, turn) {
         return [
-            pole(T, .08, .06, .8, 0, .2, 0, 5),
+            pole(T, .085, .06, 1, 0, 0, 0, 5),
             new T.SphereGeometry(.52, 8, 5).scale(1, .84, 1).translate(0, 1.22, 0),
             new T.SphereGeometry(.36, 7, 5).translate(.38, 1, .1),
             new T.SphereGeometry(.32, 7, 5).translate(-.34, 1.06, -.14)
@@ -641,9 +662,9 @@ void main() {
                 woods(T, LOAF, SUMMIT, 96, (a, y) => .52 + Math.sin(a * 3 + 1) * .2 + Math.sin(a * 7) * .1 - y / 84),
                 woods(T, URCA, HILL, 208, (a, y) => .5 + Math.sin(a * 2 + .4) * .3 + Math.sin(a * 5 + y * .02) * .22 - Math.max(0, y - 120) / 260)
             ]), tone: 'amber', edge: .016 },
-            { geo: fuse(T, houses), tone: 'shell', edge: .022 },
+            { geo: fuse(T, houses), tone: 'shell', edge: .022, shine: [1, .86, .58, .8], keep: .6 },
             { geo: fuse(T, roofs.concat(ropes)), tone: 'gold', edge: .012 },
-            ...cabins.flatMap(move => [{ geo: body, tone: 'shell', edge: .02, move }, { geo: glass, tone: 'glass', edge: .012, move }])
+            ...cabins.flatMap(move => [{ geo: body, tone: 'shell', edge: .02, move, shine: [1, .9, .66, .8], keep: .7 }, { geo: glass, tone: 'glass', edge: .012, move }])
         ];
     }
 
@@ -738,16 +759,16 @@ void main() {
         const shade = [[-2.4, 2.2], [-.2, 3.2], [2.2, 2.6], [3.6, 1.2]].flatMap(([x, z]) => parasol(T, x, -z + 5 - 5.4 + 1.3));
 
         return {
-            skyline: [{ geo: fuse(T, legs.concat(shaft)), tone: 'gold', edge: .03 }, { geo: fuse(T, glazing), tone: 'glass', edge: .02 }, { geo: fuse(T, towers), tone: 'stone', kind: 4 }, { geo: fuse(T, arena.shell), tone: 'shell', edge: .042 }, { geo: fuse(T, arena.shade), tone: 'stone', edge: .001 }, { geo: fuse(T, arena.wall), tone: 'stone', edge: .042 }, { geo: fuse(T, arena.pane), tone: 'pane', edge: .001 }, { geo: fuse(T, arena.sign), tone: 'glass', edge: .001 }],
-            islands: [...Harbour.islands(T, { fuse, plate, box, pole, leafy, put }), { geo: fuse(T, liner.hull), tone: 'shell', edge: .02, move: sail }, { geo: fuse(T, liner.dark), tone: 'pane', edge: .001, move: sail }, { geo: fuse(T, liner.gear), tone: 'gold', edge: .014, move: sail }],
-            corcovado: [{ geo: fuse(T, [peak]), tone: 'stone' }, { geo: fuse(T, christ), tone: 'gold', edge: .02 }, { geo: fuse(T, plinth), tone: 'amber', edge: .03 }],
+            skyline: [{ geo: fuse(T, legs.concat(shaft)), tone: 'gold', edge: .03, shine: [1, .8, .62, .34], keep: 1 }, { geo: fuse(T, glazing), tone: 'glass', edge: .02, shine: [1, .74, .36, .95] }, { geo: fuse(T, towers), tone: 'stone', kind: 4 }, { geo: fuse(T, arena.shell), tone: 'shell', edge: .042, shine: [.82, .86, 1, .3], keep: 1 }, { geo: fuse(T, arena.shade), tone: 'stone', edge: .001 }, { geo: fuse(T, arena.wall), tone: 'stone', edge: .042 }, { geo: fuse(T, arena.pane), tone: 'pane', edge: .001, shine: [1, .85, .54, .85] }, { geo: fuse(T, arena.sign), tone: 'glass', edge: .001, shine: [1, .7, .3, 1] }],
+            islands: [...Harbour.islands(T, { fuse, plate, box, pole, leafy, put }), { geo: fuse(T, liner.hull), tone: 'shell', edge: .02, move: sail, shine: [1, .9, .74, .3], keep: 1 }, { geo: fuse(T, liner.dark), tone: 'pane', edge: .001, move: sail, shine: [1, .84, .5, .95] }, { geo: fuse(T, liner.gear), tone: 'gold', edge: .014, move: sail }],
+            corcovado: [{ geo: fuse(T, [peak]), tone: 'stone' }, { geo: fuse(T, christ), tone: 'gold', edge: .02, shine: [1, .95, .84, .85], keep: 1 }, { geo: fuse(T, plinth), tone: 'amber', edge: .03, shine: [1, .9, .7, .5], keep: 1 }],
             sugarloaf: sugarloaf(T),
             beach: [{ geo: fuse(T, shore), tone: 'amber' }, { geo: fuse(T, shade), tone: 'gold' }, ...groves]
         };
     }
 
-    function material(T, cache, tone, kind, line, edge, many) {
-        const key = `${tone}${kind}${line}${edge}${many}`;
+    function material(T, cache, tone, kind, line, edge, many, shine = [0, 0, 0, 0], keep = 0) {
+        const key = `${tone}${kind}${line}${edge}${many}${shine}${keep}`;
         if (cache[key]) return cache[key];
         const c = TONES[tone].map(hex => new T.Vector3(...rgb(hex)));
         cache[key] = new T.ShaderMaterial({
@@ -763,7 +784,9 @@ void main() {
                 uKind: { value: kind },
                 uLine: { value: line },
                 uGrow: { value: line ? edge || .06 : 0 },
-                uPaper: s.shared.uPaper,
+                ...Sky.uniforms,
+                uShine: { value: shine },
+                uKeep: { value: keep },
                 uView: s.shared.uView,
                 uQuiet: s.shared.uQuiet,
                 uNear: s.shared.uNear,
@@ -776,12 +799,13 @@ void main() {
 
     function populate(T) {
         const cache = {};
+        s.scene.add(Sky.dome(T, s.shared));
         const kit = scenery(T);
         PLACES.forEach(([name, bx, bz, flip]) => {
             const group = new T.Group();
             kit[name].forEach(piece => {
                 (piece.spots || [[0, 0, 1, 0]]).forEach(([x, z, size, turn]) => {
-                    const mesh = new T.Mesh(piece.geo, material(T, cache, piece.tone, piece.kind || 0, 0));
+                    const mesh = new T.Mesh(piece.geo, material(T, cache, piece.tone, piece.kind || 0, 0, 0, 0, piece.shine, piece.keep));
                     mesh.add(new T.Mesh(piece.geo, material(T, cache, piece.tone, piece.kind || 0, 1, piece.edge)));
                     mesh.position.set(x, 0, z);
                     mesh.rotation.y = turn;
@@ -790,6 +814,7 @@ void main() {
                     if (piece.move) s.movers.push({ group, mesh, move: piece.move });
                 });
             });
+            if (LAMPS[name]) group.add(Sky.lamps(T, { veil: Traffic.VEIL, shared: s.shared, list: LAMPS[name] }));
             const long = name === 'islands';
             s.sets.push({ group, bx, bz, flip, long, back: long ? 32 : 10, front: long ? 32 : 10 });
             s.scene.add(group);
@@ -803,7 +828,7 @@ void main() {
             leafy,
             box,
             pole,
-            material: (tone, line, edge) => material(T, cache, tone, 0, line, edge, 1),
+            material: (tone, line, edge, shine) => material(T, cache, tone, 0, line, edge, 1, line ? undefined : shine),
             coconut: options => coconut(T, options),
             harbours: PLACES.filter(([name]) => name === 'islands').map(([, x, z, flip]) => [x, z, flip]),
             taken: (x, z) => Harbour.wet(x, z) || PLACES.some(([name, bx, bz]) => {
@@ -826,6 +851,7 @@ void main() {
         s.camera.updateProjectionMatrix();
         s.ax = clamp(w / h / 1.6, .5, 1);
         const fit = .6 + (s.ax - .5) * .8;
+        Sky.resize(w / h, ratio, s.ax);
         s.sets.forEach(set => {
             set.group.position.set(set.bx * s.ax, FLOOR, set.bz);
             set.group.scale.set(set.flip * fit, fit, set.long ? set.flip * fit : fit);
@@ -874,6 +900,7 @@ void main() {
             const arc = Math.sin(Math.PI * e);
             ['x', 'y', 'z', 'yaw', 'pitch'].forEach(key => { s.cam[key] = w.from[key] + (w.to[key] - w.from[key]) * e; });
             s.cam.roll = arc * w.roll;
+            s.hour = w.dawn + (w.dusk - w.dawn) * e;
             s.cam.fov = FOV + arc * w.punch;
             if (w.t === 1) s.tween = null;
         }
@@ -895,6 +922,7 @@ void main() {
             const now = s.shared.uQuiet.value.getComponent(i);
             s.shared.uQuiet.value.setComponent(i, now + (v - now) * glide);
         });
+        Sky.draw(s.hour, t, s.camera);
         Traffic.draw(t, s.camera);
         s.renderer.render(s.scene, s.camera);
     }
@@ -908,7 +936,6 @@ void main() {
         s.camera = new T.PerspectiveCamera(FOV, 1, .5, 90);
         s.camera.rotation.order = 'YXZ';
         s.shared = {
-            uPaper: { value: new T.Vector3(...PAPER) },
             uView: { value: new T.Vector2(1, 1) },
             uQuiet: { value: new T.Vector4(...s.quiet) },
             uWater: { value: WATER.map(() => new T.Vector4()) },
@@ -936,13 +963,17 @@ void main() {
                 return T;
             }).catch(() => false);
         },
-        go(index, instant) {
+        go(index, instant, hour = s.hour) {
             s.index = index;
-            if (!s.ok) return;
+            if (!s.ok) {
+                s.hour = hour;
+                return;
+            }
             const to = station(index);
             if (instant || s.calm) {
                 s.tween = null;
                 s.cam = to;
+                s.hour = hour;
                 return;
             }
             const from = { ...s.cam };
@@ -950,6 +981,8 @@ void main() {
             s.tween = {
                 from,
                 to,
+                dawn: s.hour,
+                dusk: hour,
                 t: 0,
                 dur: clamp(1.05 + span * .012, 1.1, 2.4),
                 roll: clamp((to.x - from.x) * -.02 + (to.yaw - from.yaw) * .35, -.08, .08),

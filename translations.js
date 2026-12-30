@@ -119,7 +119,7 @@ const TRANSLATIONS = {
 
     'journey.1.role': 'Mobile App Developer',
     'journey.1.where': 'Gazeus Games &middot; Rio de Janeiro, Brazil',
-    'journey.1.text': "Started the Unity rewrite of Buraco Jogatina, Brazil's most popular classic card game. It became the company's top-grossing app.",
+    'journey.1.text': "Rewrote Buraco Jogatina, Brazil's most popular classic card game, from native Android Java to Unity/C#. It became the company's top-grossing app.",
     'journey.1.bullets': `
       <li>SmartFoxServer multiplayer: matchmaking, Play With Friends, reconnection, spectator lobby.</li>
       <li>VIP subscriptions, ad mediation and Remote Config A/B tests.</li>
@@ -129,9 +129,9 @@ const TRANSLATIONS = {
     'journey.2.where': 'Rio de Janeiro, Brazil',
     'journey.2.bullets': `
       <li><b>2015</b> Brazilian Navy<span class="more">: ESB software in Java with Karaf and ServiceMix.</span></li>
-      <li><b>2012</b> Oktagon Games<span class="more">: an online multiplayer Unity/C# app and a match-3 in JavaScript.</span></li>
+      <li><b>2012</b> Oktagon Games<span class="more">: an online multiplayer Unity/C# game and a match-3 game in JavaScript.</span></li>
       <li><b>2012</b> True Systems<span class="more">: a Windows Phone app migrated to Android.</span></li>
-      <li><b>2011</b> Declink<span class="more">: Rio's traffic-infraction system, from Palm OS to Android.</span></li>
+      <li><b>2011</b> Declink<span class="more">: Rio's traffic-infraction system, Palm OS app migrated to Android.</span></li>
       <li><b>2010</b> Stefanini<span class="more">: desktop prototypes in .NET C#.</span></li>`,
 
     'toolbox.text': 'I build mobile apps, tools and SDKs, automate their releases and test them with AI agents.',
@@ -146,16 +146,16 @@ const TRANSLATIONS = {
 
     'edu.text': 'Game Programming in Canada, after Computer Engineering studies in Brazil.',
     'edu.0.degree': 'Advanced Diploma, Game Programming',
-    'edu.0.detail': 'Centennial College, Canada &middot; 2022 &rarr; 2025',
+    'edu.0.detail': 'Centennial College, Canada&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-ca"/></svg> &middot; 2022 &rarr; 2025',
     'edu.0.badge': 'GPA 4.352 / 4.5',
     'edu.1.degree': "Bachelor's degree, Computer Engineering",
-    'edu.1.detail': 'Infnet Institute, Brazil &middot; 2010 &rarr; 2015',
+    'edu.1.detail': 'Infnet Institute, Brazil&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-br"/></svg> &middot; 2010 &rarr; 2015',
     'edu.incomplete': 'Incomplete',
     'vol.0.role': 'S.O.S. Carandaí, Brazilian Air Force',
     'vol.0.org': 'Carandaí, Minas Gerais, Brazil &middot; Sep 2008',
     'vol.0.desc': 'Humanitarian aid to people left homeless by a hailstorm.',
     'vol.0.ref': 'News report on the storm',
-    'vol.1.role': 'Member, Program Advisory Committee',
+    'vol.1.role': 'Program Advisory Committee',
     'vol.1.org': 'Centennial College, Canada &middot; 2024 &rarr; now',
     'vol.1.desc': 'Advising the college on industry trends and curriculum relevance.',
     'vol.1.ref': 'Reference',
@@ -294,7 +294,7 @@ const TRANSLATIONS = {
 
     'journey.1.role': "Développeur d'Applications Mobiles",
     'journey.1.where': 'Gazeus Games &middot; Rio de Janeiro, Brésil',
-    'journey.1.text': 'Lancement de la réécriture Unity de Buraco Jogatina, le jeu de cartes classique le plus populaire du Brésil. C\'est devenu l\'appli la plus lucrative de l\'entreprise.',
+    'journey.1.text': 'Réécriture de Buraco Jogatina, le jeu de cartes classique le plus populaire du Brésil, d\'Android natif en Java vers Unity/C#. C\'est devenu l\'appli la plus lucrative de l\'entreprise.',
     'journey.1.bullets': `
       <li>Multijoueur sur SmartFoxServer : matchmaking, jeu entre amis, reconnexion, lobby avec mode spectateur.</li>
       <li>Abonnements VIP, médiation publicitaire et tests A/B Remote Config.</li>
@@ -304,9 +304,9 @@ const TRANSLATIONS = {
     'journey.2.where': 'Rio de Janeiro, Brésil',
     'journey.2.bullets': `
       <li><b>2015</b> Marine brésilienne<span class="more"> : logiciel ESB en Java avec Karaf et ServiceMix.</span></li>
-      <li><b>2012</b> Oktagon Games<span class="more"> : une appli Unity/C# multijoueur en ligne et un match-3 en JavaScript.</span></li>
+      <li><b>2012</b> Oktagon Games<span class="more"> : un jeu Unity/C# multijoueur en ligne et un jeu match-3 en JavaScript.</span></li>
       <li><b>2012</b> True Systems<span class="more"> : migration d'une application Windows Phone vers Android.</span></li>
-      <li><b>2011</b> Declink<span class="more"> : le système des infractions routières de Rio, de Palm OS vers Android.</span></li>
+      <li><b>2011</b> Declink<span class="more"> : le système des infractions routières de Rio, application Palm OS migrée vers Android.</span></li>
       <li><b>2010</b> Stefanini<span class="more"> : prototypes d'applications de bureau en .NET C#.</span></li>`,
 
     'toolbox.text': "Je développe des applis mobiles, des outils et des SDK, j'automatise leurs livraisons et je les teste avec des agents IA.",
@@ -321,16 +321,16 @@ const TRANSLATIONS = {
 
     'edu.text': 'Programmation de jeux vidéo au Canada, après des études en ingénierie informatique au Brésil.',
     'edu.0.degree': 'Diplôme Avancé, Programmation de Jeux Vidéo',
-    'edu.0.detail': 'Centennial College, Canada &middot; 2022 &rarr; 2025',
+    'edu.0.detail': 'Centennial College, Canada&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-ca"/></svg> &middot; 2022 &rarr; 2025',
     'edu.0.badge': 'GPA 4,352 / 4,5',
     'edu.1.degree': 'Baccalauréat, Ingénierie Informatique',
-    'edu.1.detail': 'Infnet Institute, Brésil &middot; 2010 &rarr; 2015',
+    'edu.1.detail': 'Infnet Institute, Brésil&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-br"/></svg> &middot; 2010 &rarr; 2015',
     'edu.incomplete': 'Non complété',
     'vol.0.role': 'S.O.S. Carandaí, Force aérienne brésilienne',
     'vol.0.org': 'Carandaí, Minas Gerais, Brésil &middot; sept. 2008',
     'vol.0.desc': 'Aide humanitaire aux personnes laissées sans abri par une tempête de grêle.',
     'vol.0.ref': 'Article sur la tempête',
-    'vol.1.role': 'Membre, Comité consultatif du Programme',
+    'vol.1.role': 'Comité consultatif du Programme',
     'vol.1.org': "Centennial College, Canada &middot; 2024 &rarr; aujourd'hui",
     'vol.1.desc': 'Conseil au collège sur les tendances du secteur et la pertinence du curriculum.',
     'vol.1.ref': 'Référence',

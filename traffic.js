@@ -19,12 +19,31 @@ const Traffic = (() => {
     const SCENIC = [[12.5, -21, 6.6, 3.4], [13, -118, 5.8, 3.9], [-12.5, -190, 6.6, 3.4]];
     const TRAIL = 14;
     const WALK = .72;
+    const KERB = 1.96;
     const SAND = 5.4;
     const SOFT = 5;
     const SIGHT = 46;
     const SPIN = 19;
     const GLASS = '#6d6358';
     const TYRE = '#4b453f';
+    const HEAD = '#ffe9b4';
+    const TAIL = '#ff3a22';
+    const STREET = '#ffc46b';
+    const BEAMS = {
+        sedan: [2.32, -2.39, .6, .74], taxi: [2.32, -2.39, .6, .74], mini: [1.92, -1.96, .62, .7],
+        van: [2.48, -2.52, .74, .86], bus: [6.09, -6.1, .95, 1.07], truck: [3.88, -3.9, .78, .88]
+    };
+    const WINGS = [
+        { spot: [-.56, .1, -1.86], size: .3, colour: '#ff3d2e' },
+        { spot: [-.56, .1, 1.86], size: .3, colour: '#4dff9a' },
+        { spot: [-1.76, .06, 0], size: .2, colour: '#ffffff' },
+        { spot: [-.62, .1, -1.9], size: .5, colour: '#ffffff', mode: 3 },
+        { spot: [-.62, .1, 1.9], size: .5, colour: '#ffffff', mode: 3 },
+        { spot: [0, .27, 0], size: .34, colour: '#ff3d2e', mode: 2 },
+        { spot: [.1, -.27, 0], size: .34, colour: '#ff3d2e', mode: 2, phase: 1.2 },
+        { spot: [.62, -.1, -.3], size: .34, colour: '#fff3d0', facing: 1 },
+        { spot: [.62, -.1, .3], size: .34, colour: '#fff3d0', facing: 1 }
+    ];
 
     const s = {
         T: null,
@@ -39,23 +58,20 @@ const Traffic = (() => {
         whirl: null,
         trails: [],
         blocks: [],
+        posts: [],
         ax: 0,
         fit: 1,
-        lean: false
+        lean: false,
+        lit: []
     };
 
-    const VEIL = `
-uniform vec2 uView;
-uniform vec4 uQuiet;
-uniform vec3 uPaper;
+    const VEIL = `${Sky.AIR}
 varying float vFar;
 float veil() {
     vec2 at = gl_FragCoord.xy / uView;
     float fog = max(smoothstep(16.0, 70.0, vFar), 1.0 - smoothstep(3.2, 5.0, vFar));
     float mid = (1.0 - smoothstep(0.12, 0.46, length((at - 0.5) * vec2(1.0, 0.85)))) * 0.5;
-    vec2 gap = max(abs(at - uQuiet.xy) - uQuiet.zw, 0.0);
-    float calm = (1.0 - smoothstep(0.0, 0.11, length(gap))) * 0.86;
-    return max(fog, max(mid, calm));
+    return max(fog, max(mid, hush(at) * 0.86));
 }`;
 
     const ROAD_VERT = `
@@ -160,7 +176,7 @@ void main() {
         c = mix(vec3(0.984, 0.968, 0.936), vec3(0.87, 0.822, 0.745), joint * 0.8 * (1.0 - smoothstep(0.0, 0.6, rio)));
         if (rio > 0.0) c = mix(c, calcada(vec2(v, abs(u) - uHalf - 0.22) / 0.276), smoothstep(0.15, 1.0, rio));
     }
-    gl_FragColor = vec4(mix(c, uPaper, veil()), 1.0);
+    gl_FragColor = vec4(mix(c * uTint, air(), veil()), 1.0);
 }`;
 
     const SHADE_FRAG = `${VEIL}
@@ -168,7 +184,7 @@ varying vec3 vRoad;
 varying vec3 vN;
 void main() {
     float a = (1.0 - smoothstep(0.45, 1.0, abs(vRoad.x))) * 0.2 * (1.0 - veil());
-    gl_FragColor = vec4(0.62, 0.45, 0.22, a);
+    gl_FragColor = vec4(vec3(0.62, 0.45, 0.22) * uTint * uTint, a);
 }`;
 
     const BODY_VERT = `
@@ -179,12 +195,14 @@ attribute float own;
 attribute vec3 paint;
 varying vec3 vN;
 varying vec3 vC;
+varying vec2 vGlow;
 varying float vFar;
 void main() {
     mat4 m = modelViewMatrix * instanceMatrix;
     vec4 mv = m * vec4(position + onormal * uGrow, 1.0);
     vN = mat3(m) * normal;
-    vC = mix(tint, paint, own);
+    vC = own > 0.5 && own < 1.5 ? paint : tint;
+    vGlow = vec2(own, position.x);
     vFar = -mv.z;
     gl_Position = projectionMatrix * mv;
 }`;
@@ -194,12 +212,20 @@ uniform vec3 uInk;
 uniform float uLine;
 varying vec3 vN;
 varying vec3 vC;
+varying vec2 vGlow;
 void main() {
     float d = dot(normalize(vN), normalize(vec3(-0.5, 0.75, 0.45)));
     vec3 c = vC * mix(vec3(0.83, 0.79, 0.74), vec3(0.95, 0.93, 0.9), smoothstep(-0.12, -0.06, d));
     c = mix(c, vC, smoothstep(0.42, 0.48, d));
     c = mix(c, uInk, uLine);
-    gl_FragColor = vec4(mix(c, uPaper, veil()), 1.0);
+    float hide = veil();
+    c = mix(c * (uTint + 0.075 * uLamp), air(), hide);
+    if (vGlow.x > 1.5 && uLine < 0.5) {
+        vec3 bulb = vGlow.x < 2.5 ? vec3(1.0, 0.95, 0.8) : vGlow.x < 3.5 ? vec3(1.0, 0.24, 0.13) : vec3(1.0, 0.85, 0.55);
+        float lit = vGlow.x < 4.5 ? 1.0 : smoothstep(0.3, 0.42, abs(fract(vGlow.y * 9.0) - 0.5) * 2.0);
+        c = mix(c, bulb, lit * uLamp * (1.0 - hide * 0.9));
+    }
+    gl_FragColor = vec4(c, 1.0);
 }`;
 
     const TRAIL_VERT = `
@@ -218,7 +244,7 @@ varying vec2 vTrail;
 void main() {
     float a = pow(1.0 - vTrail.x, 1.8) * smoothstep(0.0, 0.12, vTrail.x);
     a *= 1.0 - smoothstep(0.1, 1.0, abs(vTrail.y));
-    gl_FragColor = vec4(0.965, 0.86, 0.68, a * 0.6 * (1.0 - veil()));
+    gl_FragColor = vec4(mix(vec3(0.965, 0.86, 0.68), uTint, uLamp * 0.7), a * 0.6 * (1.0 - uLamp * 0.45) * (1.0 - veil()));
 }`;
 
     const LAND_VERT = `
@@ -280,7 +306,7 @@ void main() {
     vec3 water = mix(vec3(0.79, 0.886, 0.906), vec3(0.865, 0.93, 0.936), cut(shore, 0.9));
     c = mix(c, water, 1.0 - cut(shore, 1.0));
     float far = smoothstep(20.0, 66.0, vFar);
-    gl_FragColor = vec4(mix(c, uPaper, max(far, veil())), 1.0);
+    gl_FragColor = vec4(mix(c * uTint, air(), max(far, veil())), 1.0);
 }`;
 
     const BLOT_VERT = `
@@ -297,7 +323,7 @@ void main() {
 varying vec2 vSpot;
 void main() {
     float a = (1.0 - smoothstep(0.3, 0.5, length(vSpot))) * 0.24 * (1.0 - veil());
-    gl_FragColor = vec4(0.55, 0.4, 0.2, a);
+    gl_FragColor = vec4(vec3(0.55, 0.4, 0.2) * uTint * uTint, a);
 }`;
 
     const BLUR_VERT = `
@@ -319,7 +345,7 @@ void main() {
     float disc = smoothstep(0.07, 0.16, r) * (1.0 - smoothstep(0.45, 0.48, r));
     float tip = smoothstep(0.385, 0.4, r) * (1.0 - smoothstep(0.455, 0.475, r));
     vec3 c = mix(vec3(0.46, 0.4, 0.34), vec3(0.973, 0.647, 0.11), tip);
-    gl_FragColor = vec4(c, disc * min(1.0, sweep * (1.0 + tip * 0.7)) * (1.0 - veil()));
+    gl_FragColor = vec4(c * uTint, disc * min(1.0, sweep * (1.0 + tip * 0.7)) * (1.0 - veil()));
 }`;
 
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -374,7 +400,7 @@ void main() {
 
     function uniforms(extra) {
         const { shared } = s.lib;
-        return { uView: shared.uView, uPaper: shared.uPaper, uQuiet: shared.uQuiet, ...extra };
+        return { uView: shared.uView, uQuiet: shared.uQuiet, ...Sky.uniforms, ...extra };
     }
 
     function promenade(path, half) {
@@ -525,12 +551,12 @@ void main() {
         const own = new Float32Array(total);
         const edge = geo.attributes.onormal;
         let at = 0;
-        parts.forEach(({ g, tone, mine, bare }) => {
+        parts.forEach(({ g, tone, mine, bare, glow }) => {
             const count = g.index ? g.index.count : g.attributes.position.count;
             const c = [1, 3, 5].map(i => parseInt(tone.slice(i, i + 2), 16) / 255);
             for (let i = at; i < at + count; i++) {
                 tint.set(c, i * 3);
-                own[i] = mine ? 1 : 0;
+                own[i] = mine ? 1 : glow || 0;
                 if (bare) edge.setXYZ(i, 0, 0, 0);
             }
             at += count;
@@ -542,7 +568,7 @@ void main() {
 
     const block = (w, h, d, x, y, z) => new s.T.BoxGeometry(w, h, d).translate(x, y + h / 2, z);
     const paintable = g => ({ g, tone: '#ffffff', mine: true });
-    const toned = (g, tone, bare) => ({ g, tone, bare });
+    const toned = (g, tone, bare, glow) => ({ g, tone, bare, glow });
 
     function side(points, wide, bevel = .03) {
         const { T } = s;
@@ -574,8 +600,13 @@ void main() {
         const turn = Math.atan2(y1 - y0, x1 - x0);
         return toned(new s.T.BoxGeometry(Math.hypot(x1 - x0, y1 - y0), .1, wide).rotateZ(turn).translate((x0 + x1) / 2, (y0 + y1) / 2, 0), GLASS, true);
     };
-    const lamps = (front, back, y, z, high = .16) => [z, -z].flatMap(at => [toned(block(.1, high, .36, front, y, at), '#fff0b8'), toned(block(.1, high, .34, back, y, at), '#e0602a')]);
+    const lamps = (front, back, y, z, high = .16) => [z, -z].flatMap(at => [toned(block(.1, high, .36, front, y, at), '#fff0b8', false, 2), toned(block(.1, high, .34, back, y, at), '#e0602a', false, 3)]);
     const shadow = (w, d) => toned(block(w, .012, d, 0, .012, 0), '#d8c4a2', true);
+
+    const glare = ([front, back, z, y]) => [1, -1].flatMap(way => [
+        { spot: [front * METRE, y * METRE, z * way * METRE], size: .2, colour: HEAD, facing: 1 },
+        { spot: [back * METRE, y * METRE, z * way * METRE], size: .13, colour: TAIL, facing: -1 }
+    ]).concat({ spot: [front * METRE, .03, 0], colour: HEAD, beam: [2.7, .2, .52] });
 
     function garage() {
         const real = parts => {
@@ -591,7 +622,7 @@ void main() {
         ];
         return {
             sedan: real(saloon()),
-            taxi: real(saloon().concat(toned(block(.24, .17, .72, -.36, 1.45, 0), '#fffdf8'), toned(block(2.1, .13, 1.86, 0, .56, 0), '#5d554c'))),
+            taxi: real(saloon().concat(toned(block(.24, .17, .72, -.36, 1.45, 0), '#fffdf8', false, 2), toned(block(2.1, .13, 1.86, 0, .56, 0), '#5d554c'))),
             mini: real([
                 paintable(side([[-1.86, .22], [-1.94, .55], [-1.92, .86], [-1.82, 1.02], [.8, .99], [1.55, .87], [1.86, .72], [1.95, .5], [1.9, .22]], 1.72, .07)),
                 toned(side([[-1.8, .98], [-1.42, 1.45], [.12, 1.45], [.98, .96]], 1.44, .06), GLASS),
@@ -609,7 +640,7 @@ void main() {
             ]),
             bus: real([
                 paintable(side([[-6.02, .34], [-6.05, .7], [-6.03, 2.95], [-5.86, 3.1], [5.8, 3.1], [6.02, 2.86], [6.08, .7], [6.02, .34]], 2.55, .1)),
-                toned(block(10.5, 1.02, 2.58, -.3, 1.52, 0), GLASS), toned(block(.12, 1.5, 2.2, 6.03, 1.2, 0), GLASS), toned(block(.12, .9, 1.9, -6.03, 1.7, 0), GLASS),
+                toned(block(10.5, 1.02, 2.58, -.3, 1.52, 0), GLASS, false, 4), toned(block(.12, 1.5, 2.2, 6.03, 1.2, 0), GLASS), toned(block(.12, .9, 1.9, -6.03, 1.7, 0), GLASS, false, 4),
                 ...[-4.1, -2.6, -1.1, .4, 1.9, 3.4].map(x => paintable(block(.1, 1.04, 2.6, x, 1.51, 0))),
                 toned(block(11.7, .3, 2.59, 0, .98, 0), '#f8a51c'), toned(block(.1, .28, 1.7, 6.05, 2.74, 0), '#5d554c'),
                 toned(block(2.6, .26, 1.7, -2.6, 3.08, 0), '#f1e4cd'),
@@ -638,7 +669,7 @@ void main() {
         return {
             jet: [
                 toned(turned([[0, -1.75], [.07, -1.7], [.16, -1.25], [.225, -.75], [.24, .85], [.21, 1.25], [.13, 1.55], [0, 1.72]], 14), white),
-                toned(block(2, .055, .474, .1, .03, 0), GLASS), toned(block(.2, .08, .3, 1.36, .07, 0), GLASS),
+                toned(block(2, .055, .474, .1, .03, 0), GLASS, false, 5), toned(block(.2, .08, .3, 1.36, .07, 0), GLASS),
                 ...sheet([[.5, .12], [-.42, 1.85], [-.66, 1.85], [-.3, .12]], -.06, .05, .09).map(g => toned(g, '#fbead0')),
                 ...sheet([[-1.16, .05], [-1.52, .66], [-1.7, .66], [-1.58, .05]], .08, .04, .05).map(g => toned(g, '#fbead0')),
                 paintable(fin([[-1.02, .16], [-1.52, .82], [-1.76, .82], [-1.64, .1]], .06)),
@@ -666,7 +697,7 @@ void main() {
         };
     }
 
-    function fleet(parts, count, grow) {
+    function fleet(parts, count, grow, list) {
         const { T } = s;
         const geo = model(parts);
         const paint = new T.InstancedBufferAttribute(new Float32Array(count * 3), 3);
@@ -680,7 +711,13 @@ void main() {
         const body = make(0);
         const line = make(1);
         line.instanceMatrix = body.instanceMatrix;
-        return { body, line, paint, count, used: 0 };
+        const lit = list ? Sky.lamps(T, { veil: VEIL, shared: s.lib.shared, list, many: count }) : null;
+        if (lit) {
+            lit.instanceMatrix = body.instanceMatrix;
+            s.group.add(lit);
+            s.lit.push(lit);
+        }
+        return { body, line, lit, paint, count, used: 0 };
     }
 
     function park() {
@@ -702,9 +739,9 @@ void main() {
             });
         });
         const models = garage();
-        Object.keys(models).forEach(kind => { s.kinds[kind] = fleet(models[kind], Math.max(1, sizes[kind] || 1), .022); });
+        Object.keys(models).forEach(kind => { s.kinds[kind] = fleet(models[kind], Math.max(1, sizes[kind] || 1), .022, glare(BEAMS[kind])); });
         const air = hangar();
-        s.jets = fleet(air.jet, AIR.length, .03);
+        s.jets = fleet(air.jet, AIR.length, .03, WINGS);
         s.props = fleet(air.prop, SCENIC.length, .026);
         s.screws = fleet(air.screw, SCENIC.length, .01);
         s.whirl = new T.InstancedMesh(new T.CircleGeometry(.48, 40).rotateY(Math.PI / 2), new T.ShaderMaterial({ vertexShader: BLUR_VERT, fragmentShader: BLUR_FRAG, side: T.DoubleSide, transparent: true, depthWrite: false, uniforms: uniforms({}) }), SCENIC.length);
@@ -742,12 +779,22 @@ void main() {
         const { T } = s;
         const { fuse, leafy, box, pole, material, taken } = s.lib;
         const [avenue, express] = s.roads.map(road => road.path);
+        const posts = [];
+        for (let d = 3; d < avenue.length - 3; d += 5.2) {
+            const spot = locate(avenue, d, {});
+            const way = posts.length % 2 ? 1 : -1;
+            const post = { d, way, x: spot.x / s.ax - spot.tz * way * KERB, z: spot.z + spot.tx * way * KERB, size: 1 };
+            post.post = post;
+            posts.push(post);
+        }
+        s.posts = posts;
         const trees = [];
         for (let i = 0; i < 900 && trees.length < 170; i++) {
             const x = (noise(i * 3.1) - .5) * 40;
             const z = 2 - noise(i * 7.7 + 2) * 226;
             const size = .7 + noise(i * 1.3) * .65;
             if (taken(x, z) || near(x, z, avenue) < 2.7 || near(x, z, express) < 2.3) continue;
+            if (posts.some(post => Math.hypot(post.x - x, post.z - z) < .95 * size + .3)) continue;
             if (trees.some(tree => Math.hypot((tree.x - x) * .62, tree.z - z) < 1.15 * (tree.size + size) + .35)) continue;
             trees.push({ x, z, size, turn: i });
         }
@@ -757,14 +804,6 @@ void main() {
             const x = spot.x / s.ax;
             if (near(x, spot.z, avenue) > 2.2) piers.push({ x, z: spot.z, size: 1, turn: Math.atan2(-spot.tz, spot.tx) });
         }
-        const posts = [];
-        for (let d = 3; d < avenue.length - 3; d += 5.2) {
-            const spot = locate(avenue, d, {});
-            const way = posts.length % 2 ? 1 : -1;
-            const x = spot.x / s.ax - spot.tz * way * 1.9;
-            const z = spot.z + spot.tx * way * 1.9;
-            if (near(x, z, express) > 1.7) posts.push({ x, z, size: 1, turn: Math.atan2(-spot.tz, spot.tx) + (way > 0 ? 0 : Math.PI) });
-        }
         const groves = [{ seed: 2.2, lean: .55 }, { seed: 5.4, lean: .3 }].map(plan => s.lib.coconut({ ...plan, fronds: 15, pairs: 9, rings: 11 }));
         const beach = trees.filter(({ x, z }) => z < -66 && z > -160 && (Math.abs(x) > 6.5 || (z + 300) % 9 < 3)).filter((tree, i) => i % 4 < 3);
         const city = trees.filter(({ z }) => z >= -58 || z <= -166);
@@ -773,7 +812,8 @@ void main() {
             [city, fuse(T, [box(T, .62, .035, .05, 0, 0, .285), box(T, .62, .035, .05, 0, 0, -.285), box(T, .05, .035, .52, .285, 0, 0), box(T, .05, .035, .52, -.285, 0, 0)]), 'shell', .014],
             ...groves.flatMap((pieces, n) => pieces.map(({ geo, tone, edge }) => [beach.filter((tree, i) => i % 2 === n), geo, tone, edge])),
             [piers, fuse(T, [pole(T, .15, .15, LIFT - .5, 0, 0, 0, 8), box(T, .34, .2, 1.9, 0, LIFT - .5, 0)]), 'stone', .03],
-            [posts, fuse(T, [pole(T, .035, .025, 1.45, 0, 0, 0, 5), box(T, .035, .035, .5, 0, 1.43, -.22), box(T, .11, .05, .2, 0, 1.39, -.42)]), 'gold', .018]
+            [posts, fuse(T, [pole(T, .055, .05, .12, 0, 0, 0, 8), pole(T, .032, .024, 1.38, 0, .12, 0, 8), box(T, .034, .034, .43, 0, 1.5, -.191), box(T, .12, .05, .27, 0, 1.484, -.543)]), 'gold', .014],
+            [posts, fuse(T, [box(T, .08, .02, .19, 0, 1.462, -.55)]), 'shell', .004, [1, .9, .66, 1]]
         ];
         [[city, .33], [beach, 0]].forEach(([list, root]) => {
             const spread = kinds.filter(([own]) => list.includes(own[0])).map(([, geo]) => {
@@ -789,9 +829,9 @@ void main() {
                 if (part.length) build(part, from);
             }
         };
-        kinds.forEach(([list, geo, tone, edge]) => chunk(list, (part, from) => {
+        kinds.forEach(([list, geo, tone, edge, shine]) => chunk(list, (part, from) => {
             const meshes = [0, 1].map(line => {
-                const mesh = new T.InstancedMesh(geo, material(tone, line, edge), part.length);
+                const mesh = new T.InstancedMesh(geo, material(tone, line, edge, shine), part.length);
                 mesh.frustumCulled = false;
                 s.group.add(mesh);
                 return mesh;
@@ -799,6 +839,11 @@ void main() {
             meshes[1].instanceMatrix = meshes[0].instanceMatrix;
             s.blocks.push({ part, meshes, from });
         }));
+        chunk(posts, (part, from) => {
+            const mesh = Sky.lamps(T, { veil: VEIL, shared: s.lib.shared, many: part.length, list: [{ spot: [0, 1.45, -.55], size: .48, colour: STREET }, { spot: [0, .07, -.75], size: 1.9, colour: STREET, pool: true }] });
+            s.group.add(mesh);
+            s.blocks.push({ part, meshes: [mesh], from, night: true });
+        });
         const flat = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(.16, 0, -.1);
         const stain = new T.ShaderMaterial({ vertexShader: BLOT_VERT, fragmentShader: BLOT_FRAG, transparent: true, depthWrite: false, uniforms: uniforms({}) });
         const shades = [[city, 1.9], [beach, 1.5], [posts, .55], [piers, .9]].flatMap(([list, wide]) => list.map(tree => ({ ...tree, size: tree.size * wide, tall: tree.size, turn: 0, lift: .004 })));
@@ -815,15 +860,30 @@ void main() {
         if (spread === undefined) return false;
         const [avenue, express] = s.roads;
         const gap = path => near(x * s.ax, z, path, s.ax) / s.fit;
+        if (s.posts.some(post => !post.gone && Math.hypot(post.wx - x * s.ax, post.wz - z) < (.95 * tall * (root ? 1 : .25) + .1) * s.fit)) return true;
         return gap(avenue.path) < avenue.half + .26 + (root ? WALK : 0) + root * tall || gap(express.path) < express.half + .2 + spread * tall;
     }
 
     function settle() {
         const { FLOOR, wet } = s.lib;
+        const [avenue, express] = s.roads;
+        const spot = {};
+        s.posts.forEach(post => {
+            locate(avenue.path, post.d, spot);
+            const off = KERB * s.fit * post.way;
+            post.wx = spot.x - spot.tz * off;
+            post.wz = spot.z + spot.tx * off;
+            post.yaw = Math.atan2(-spot.tz, spot.tx) + (post.way > 0 ? 0 : Math.PI);
+            post.gone = wet(post.wx, post.wz) || near(post.wx, post.wz, express.path, s.ax) < (express.half + .85) * s.fit;
+        });
         s.blocks.forEach(({ part, meshes }) => {
             part.forEach((item, i) => {
-                s.q.setFromAxisAngle(s.up, item.turn);
-                s.m.compose(s.v.set(item.x * s.ax, FLOOR + (item.lift || 0), item.z), s.q, s.k.setScalar(wet(item.x * s.ax, item.z) || blocked(item) ? 0 : item.size * s.fit));
+                const { post } = item;
+                const x = post ? post.wx : item.x * s.ax;
+                const z = post ? post.wz : item.z;
+                const hidden = post ? post.gone : wet(x, z) || blocked(item);
+                s.q.setFromAxisAngle(s.up, post === item ? post.yaw : item.turn);
+                s.m.compose(s.v.set(x, FLOOR + (item.lift || 0), z), s.q, s.k.setScalar(hidden ? 0 : item.size * s.fit));
                 meshes[0].setMatrixAt(i, s.m);
             });
             meshes[0].instanceMatrix.needsUpdate = true;
@@ -852,6 +912,7 @@ void main() {
         Object.values(s.kinds).forEach(kind => {
             kind.body.count = kind.used;
             kind.line.count = kind.used;
+            kind.lit.count = kind.used;
             kind.body.instanceMatrix.needsUpdate = true;
             kind.paint.needsUpdate = true;
         });
@@ -895,7 +956,8 @@ void main() {
     function fly(t, camera) {
         const { FLOOR } = s.lib;
         const eye = camera.position;
-        const busy = SCENIC.some(([, z]) => z < eye.z - 14 && z > eye.z - SIGHT);
+        const day = 1 - clamp((Sky.light().lamp - .3) / .5, 0, 1);
+        const busy = day > .02 && SCENIC.some(([, z]) => z < eye.z - 14 && z > eye.z - SIGHT);
         const step = t > s.then ? Math.min(.1, t - s.then) * 2.5 : 1;
         s.then = t;
         s.air.forEach((jet, i) => {
@@ -917,10 +979,10 @@ void main() {
         });
         SCENIC.forEach(([x, z, r, y], i) => {
             const mesh = s.trails[AIR.length + i];
-            mesh.visible = z < eye.z - 14 && z > eye.z - SIGHT;
+            mesh.visible = day > .02 && z < eye.z - 14 && z > eye.z - SIGHT;
             const path = (v, out) => out.set(x * s.ax + Math.cos(v) * r * s.fit, FLOOR + (y + 6.2 + Math.sin(v * 2 + 1) * .7) * s.fit, z + Math.sin(v) * r * .86 * s.fit);
             const a = t * .34 + i * 2 + 2.4;
-            aim(s.props, i, path, a, .04, mesh.visible ? 1.15 * s.fit * Math.min(1, (SIGHT - eye.z + z) / 5) : 0);
+            aim(s.props, i, path, a, .04, mesh.visible ? 1.15 * day * s.fit * Math.min(1, (SIGHT - eye.z + z) / 5) : 0);
             s.screws.body.setMatrixAt(i, s.m.multiply(s.turn.makeRotationX(t * SPIN + i).setPosition(.83, 0, 0)));
             if (mesh.visible) streak(mesh, path, a - .9 / r, 2.6 / r, .11, eye);
         });
@@ -930,6 +992,7 @@ void main() {
     }
 
     return {
+        VEIL,
         build(lib) {
             s.T = lib.T;
             s.lib = lib;
@@ -960,11 +1023,13 @@ void main() {
         draw(t, camera) {
             if (!s.group) return;
             const { z } = camera.position;
-            s.blocks.forEach(({ meshes, from }) => {
-                const seen = from - 34 < z - 3 && from > z - 76;
+            const dark = Sky.light().lamp > .001;
+            s.blocks.forEach(({ meshes, from, night }) => {
+                const seen = from - 34 < z - 3 && from > z - 76 && (dark || !night);
                 meshes.forEach((mesh, i) => { mesh.visible = seen && !(s.lean && i); });
             });
-            Harbour.draw(t, z);
+            Harbour.draw(z);
+            s.lit.forEach(mesh => { mesh.visible = dark; });
             drive(t, z);
             fly(t, camera);
         }

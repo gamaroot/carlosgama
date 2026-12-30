@@ -1,3 +1,51 @@
+@property --text {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #333333;
+}
+
+@property --text-2 {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #555555;
+}
+
+@property --text-3 {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #7d776e;
+}
+
+@property --accent {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #a5610c;
+}
+
+@property --accent-2 {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #b8720f;
+}
+
+@property --hair {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #e2ddd3;
+}
+
+@property --limb {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #555555;
+}
+
+@property --stalk {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #333333;
+}
+
 :root {
     --paper: #fcfbf8;
     --card: #f1efea;
@@ -11,6 +59,14 @@
     --orange-ink: #a5610c;
     --peach: #fbe3bd;
     --green: #2a8f4f;
+    --text: #333333;
+    --text-2: #555555;
+    --text-3: #655f57;
+    --accent: #91540a;
+    --accent-2: #a5640a;
+    --hair: #e2ddd3;
+    --limb: #555555;
+    --stalk: #333333;
     --shadow: 0 1px 2px rgba(51, 51, 51, .06), 0 10px 28px rgba(51, 51, 51, .09);
     --font-d: 'Oswald', 'Arial Narrow', Impact, sans-serif;
     --font-t: 'Montserrat', 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -24,6 +80,37 @@
     --bottom: 44px;
     --bot: 128px;
     --ds: 1;
+    transition: --text .9s linear, --text-2 .9s linear, --text-3 .9s linear, --accent .9s linear, --accent-2 .9s linear, --hair .9s linear, --limb .9s linear, --stalk .9s linear;
+}
+
+@media (max-width: 860px) {
+    :root {
+        --accent: #7f4806;
+        --accent-2: #7f4806;
+    }
+}
+
+@media screen {
+    .stage[data-sky="dusk"] {
+        --text: #2b2624;
+        --text-2: #3d3533;
+        --text-3: #4c4140;
+        --accent: #582900;
+        --accent-2: #582900;
+        --hair: rgba(60, 40, 40, .28);
+        --limb: #4c4644;
+    }
+
+    .stage[data-sky="night"] {
+        --text: #fdf7ec;
+        --text-2: #d9deec;
+        --text-3: #aeb7d2;
+        --accent: #ffc163;
+        --accent-2: #ffb547;
+        --hair: rgba(222, 230, 255, .26);
+        --limb: #a4adc6;
+        --stalk: #a4adc6;
+    }
 }
 
 *,
@@ -40,7 +127,7 @@ html {
 body {
     margin: 0;
     background: var(--paper);
-    color: var(--ink);
+    color: var(--text);
     font-family: var(--font-t);
     font-size: 16px;
     line-height: 1.5;
@@ -188,12 +275,12 @@ svg {
     font: 600 clamp(19px, 2.1vw, 28px)/1.1 var(--font-d);
     letter-spacing: .05em;
     text-transform: uppercase;
-    color: var(--ink);
+    color: var(--text);
 }
 
 .kicker b {
     font-weight: 600;
-    color: var(--orange-deep);
+    color: var(--accent-2);
 }
 
 .kicker i {
@@ -215,7 +302,7 @@ svg {
     max-width: 44ch;
     font-size: clamp(14.5px, 1.25vw, 17.5px);
     line-height: 1.6;
-    color: var(--ink-2);
+    color: var(--text-2);
     text-wrap: pretty;
 }
 
@@ -231,7 +318,7 @@ svg {
     padding-left: 18px;
     font-size: clamp(13px, 1.05vw, 15px);
     line-height: 1.5;
-    color: var(--ink-2);
+    color: var(--text-2);
 }
 
 .bullets li::before {
@@ -259,7 +346,7 @@ svg {
     top: 0;
     font: 600 1.02em/1.5 var(--font-d);
     letter-spacing: .05em;
-    color: var(--orange-ink);
+    color: var(--accent);
 }
 
 .cta {
@@ -283,7 +370,7 @@ svg {
     width: 1px;
     height: 14px;
     margin: 0 18px;
-    background: var(--soft);
+    background: var(--hair);
 }
 
 .reach a {
@@ -300,7 +387,7 @@ svg {
     flex: none;
     width: 16px;
     height: 16px;
-    color: var(--orange-ink);
+    color: var(--accent);
 }
 
 .reach span {
@@ -322,6 +409,7 @@ svg {
     padding: 0 17px 0 13px;
     border-radius: 999px;
     background: #fff;
+    color: var(--ink);
     border: 2px solid var(--ink);
     font: 600 13.5px/1 var(--font-t);
     text-decoration: none;
@@ -365,7 +453,7 @@ svg {
     border-radius: 999px;
     font: 600 12.5px/1 var(--font-t);
     letter-spacing: .04em;
-    color: var(--muted);
+    color: var(--text-3);
     transition: color .2s var(--ease), background .2s var(--ease);
 }
 
@@ -474,7 +562,7 @@ svg {
     font: 600 13px/1.2 var(--font-d);
     letter-spacing: .14em;
     text-transform: uppercase;
-    color: var(--ink-2);
+    color: var(--text-2);
     transition: color .25s var(--ease);
 }
 
@@ -490,7 +578,7 @@ svg {
 
 .token:hover .token__cap,
 .token:focus-visible .token__cap {
-    color: var(--orange-ink);
+    color: var(--accent);
 }
 
 .token:active .token__stage {
@@ -616,14 +704,14 @@ svg {
     font: 700 clamp(13px, 1.5vw, 19px)/1.25 var(--font-t);
     letter-spacing: .2em;
     text-transform: uppercase;
-    color: var(--orange-ink);
+    color: var(--accent);
 }
 
 .hero__spec {
     margin-top: .5em;
     font-size: clamp(16px, 1.9vw, 25px);
     line-height: 1.3;
-    color: var(--ink-2);
+    color: var(--text-2);
 }
 
 .lede--c {
@@ -639,7 +727,7 @@ svg {
     margin-top: clamp(14px, 3vh, 30px);
     font-size: 12.5px;
     letter-spacing: .04em;
-    color: var(--muted);
+    color: var(--text-3);
 }
 
 .hint__touch {
@@ -665,7 +753,7 @@ kbd {
     border: 1.5px solid var(--soft);
     border-bottom-width: 3px;
     font: 600 13px/1 var(--font-t);
-    color: var(--ink-2);
+    color: var(--text-2);
     animation: nudge 1.8s var(--ease) infinite;
 }
 
@@ -722,7 +810,7 @@ kbd {
 }
 
 .globe__words li[data-size="1"] { font-size: 30px; font-weight: 600; }
-.globe__words li[data-size="3"] { font-size: 15px; color: var(--ink-2); }
+.globe__words li[data-size="3"] { font-size: 15px; color: var(--text-2); }
 
 .stage #toolbox .scene__inner {
     grid-template-rows: min(100%, 640px);
@@ -763,12 +851,12 @@ kbd {
 .stage .globe__words li[data-size="3"] { font-size: calc(var(--ball) * .042); }
 
 .stage .globe__words li.is-front {
-    color: var(--orange-ink);
+    color: var(--accent);
 }
 
 @media (hover: hover) {
     .stage .globe__words li:hover {
-        color: var(--orange-ink);
+        color: var(--accent);
     }
 }
 
@@ -790,7 +878,7 @@ kbd {
 .lede a {
     font-weight: 600;
     white-space: nowrap;
-    color: var(--orange-ink);
+    color: var(--accent);
 }
 
 .study {
@@ -805,7 +893,7 @@ kbd {
     inset: 2px auto 2px 0;
     width: 4px;
     border-radius: 2px;
-    background: var(--line);
+    background: var(--hair);
     transition: background .5s var(--ease);
 }
 
@@ -823,7 +911,7 @@ kbd {
     margin-top: 4px;
     font-size: clamp(13px, 1.05vw, 14.5px);
     line-height: 1.45;
-    color: var(--ink-2);
+    color: var(--text-2);
 }
 
 .study .badge {
@@ -835,6 +923,7 @@ kbd {
     padding: 7px 12px;
     border-radius: 999px;
     background: #fff;
+    color: var(--ink);
     border: 1.5px solid var(--ink);
     font: 600 12px/1 var(--font-t);
     white-space: nowrap;
@@ -869,7 +958,7 @@ kbd {
 }
 
 .langs__i + .langs__i {
-    border-left: 1.5px solid var(--line);
+    border-left: 1.5px solid var(--hair);
 }
 
 .langs__name {
@@ -890,11 +979,19 @@ kbd {
     box-shadow: 0 0 0 1px rgba(51, 51, 51, .2);
 }
 
+.study .flag {
+    display: inline-block;
+    width: 1.5em;
+    height: 1em;
+    margin: 0 .16em 0 .14em;
+    vertical-align: -.14em;
+}
+
 .langs__lv {
     margin-top: 6px;
     font-size: clamp(14.5px, 1.25vw, 17.5px);
     line-height: 1.45;
-    color: var(--ink-2);
+    color: var(--text-2);
 }
 
 .langs .cert {
@@ -909,7 +1006,7 @@ kbd {
     gap: 6px;
     margin-top: 14px;
     font: 600 12.5px/1 var(--font-t);
-    color: var(--orange-ink);
+    color: var(--accent);
     text-decoration: none;
 }
 
@@ -924,6 +1021,7 @@ kbd {
 
 .art {
     position: relative;
+    color: var(--ink);
     width: 100%;
     aspect-ratio: 16 / 10;
     container-type: inline-size;
@@ -1562,7 +1660,7 @@ kbd {
 .step__when {
     font: 600 clamp(15px, 1.5vw, 19px)/1 var(--font-d);
     letter-spacing: .09em;
-    color: var(--orange-ink);
+    color: var(--accent);
 }
 
 .step .title {
@@ -1606,6 +1704,10 @@ kbd {
     pointer-events: none;
     opacity: 0;
     transition: opacity 1.4s var(--ease);
+}
+
+.stage body {
+    background: var(--sky, var(--paper)) fixed;
 }
 
 .has-env .env {
@@ -1663,12 +1765,12 @@ kbd {
 .rig__shell { fill: #fff; stroke: var(--ink); stroke-width: 3.2; }
 .rig__screen { fill: var(--card); stroke: var(--line); stroke-width: 1.5; }
 .rig__bit { fill: var(--orange); stroke: none; }
-.rig__stalk { fill: none; stroke: var(--ink); stroke-width: 2.6; }
+.rig__stalk { fill: none; stroke: var(--stalk); stroke-width: 2.6; }
 .rig__bulb { fill: var(--orange); stroke: none; }
 .rig__glow { fill: var(--orange); stroke: none; }
 .rig__eye { fill: var(--ink); stroke: none; }
 .rig__mouth { fill: var(--orange); stroke: var(--ink-2); stroke-width: 3; }
-.rig__arm { fill: none; stroke: var(--ink-2); stroke-width: 9; }
+.rig__arm { fill: none; stroke: var(--limb); stroke-width: 9; }
 .rig__hand { fill: var(--orange); stroke: none; }
 .rig__flame { fill: url(#rigFlame); stroke: none; }
 .rig__nozzle { fill: var(--ink-2); stroke: none; }
@@ -1707,6 +1809,7 @@ kbd {
     padding: 9px 14px;
     border-radius: 16px;
     background: #fff;
+    color: var(--ink);
     border: 2px solid var(--ink);
     box-shadow: 0 8px 18px rgba(51, 51, 51, .12);
     font: 600 13px/1.32 var(--font-t);
@@ -2048,7 +2151,9 @@ html.stage body {
 }
 
 .mood__veil {
-    background: linear-gradient(var(--paper) 50%, rgba(252, 251, 248, 0) 78%);
+    background-image: var(--sky);
+    -webkit-mask-image: linear-gradient(#000 50%, transparent 78%);
+    mask-image: linear-gradient(#000 50%, transparent 78%);
 }
 
 .mood__sun {

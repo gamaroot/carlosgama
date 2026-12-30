@@ -814,7 +814,13 @@ function go(target) {
     markChapter();
     writeHash();
     moveGuide();
-    Env.go(state.beats[index].place);
+    travel();
+}
+
+function travel(instant) {
+    const hour = state.index / Math.max(1, state.beats.length - 1);
+    Sky.dress(hour);
+    Env.go(state.beats[state.index].place, instant, hour);
 }
 
 function paint() {
@@ -827,7 +833,7 @@ function paint() {
     if (beat.scene.dataset.steps) showStep(beat.scene, beat.step, 1);
     enterScene(beat.scene);
     markChapter();
-    Env.go(state.beats[state.index].place, true);
+    travel(true);
 }
 
 function runIntro() {
@@ -900,6 +906,7 @@ function setMode(mode) {
     root.classList.remove('stage', 'flow');
     root.classList.add(mode);
     if (mode === 'flow') {
+        Sky.undress();
         endIntro();
         hush();
         Diorama.release();
@@ -1047,7 +1054,7 @@ function initEnv() {
     Diorama.calm(reduced.matches);
     Env.init($('#env'), state.places).then(three => {
         if (!three) return;
-        Env.go(state.beats[state.index].place, true);
+        if (state.mode === 'stage') travel(true);
         root.classList.add('has-env');
         raiseTale(three);
     });
