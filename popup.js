@@ -5,10 +5,11 @@ const Popup = (() => {
     const PAGE = 1.6;
     const HALF = .9;
     const EYE = 22;
+    const GRIP = 4.4;
     const CITY = .0335;
     const STATUE = .16;
     const PIVOT = 333.5;
-    const CUE = { lid: [4, 7], one: [8.6, 12.4], leaf: [18, 21], two: [23.4, 28], flap: [31, 32.2], rise: [32.6, 35], take: 37 };
+    const CUE = { lid: [4, 7], one: [8.6, 12.4], leaf: [18, 21], two: [23.4, 28], flap: [24, 25.2], rise: [25.6, 28], take: 30, shut: [32, 33] };
     const INK = '#333333';
     const PAPER = '#fffdf6';
     const ORANGE = '#f8a51c';
@@ -22,6 +23,7 @@ const Popup = (() => {
         items: [],
         lid: null,
         spine: null,
+        held: null,
         leaf: null,
         folds: [],
         flap: null,
@@ -494,27 +496,14 @@ const Popup = (() => {
     }
 
     function palms() {
-        const { part, outline, place } = s.lib;
-        const frond = curve([[0, .12], [.8, .62], [1.8, .6], [2.6, .02], [3, -.75], [2.4, -.32], [1.6, -.04], [.7, -.05], [0, -.12]], 34);
-        const grow2 = (size, turn) => {
-            const parts = [part(place(outline(curve([[-.26, 0], [-.2, 1.6], [.05, 3.2], [.42, 4.5], [.7, 4.45], [.42, 3.1], [.2, 1.6], [.26, 0]], 30), .2), 0, 0, 0), '#c08a55', .05)];
-            [[0, 1, 0], [.62, 1, .05], [1.2, .85, -.05], [0, -1, .05], [.62, -1, 0], [1.2, -.85, .1]].forEach(([tilt, way, z], i) => {
-                const g = outline(frond, .1).rotateZ(tilt).scale(Math.sign(way), 1, 1).scale(Math.abs(way), Math.abs(way), 1);
-                if (way < 0) {
-                    const p = g.index ? g.toNonIndexed() : g;
-                    const a = p.attributes.position.array;
-                    for (let n = 0; n < a.length; n += 9) for (let k = 3; k < 6; k++) [a[n + k], a[n + k + 3]] = [a[n + k + 3], a[n + k]];
-                    parts.push(part(p.translate(.55, 4.5, z), i % 2 ? '#4f9d70' : '#62b283', .05));
-                    return;
-                }
-                parts.push(part(g.translate(.55, 4.5, z), i % 2 ? '#4f9d70' : '#62b283', .05));
-            });
-            [.5, 2.4, 3.9].forEach((yaw, i) => parts.push(part(outline(frond, .1).rotateZ(.35).rotateY(yaw).translate(.55, 4.5, 0), i % 2 ? '#62b283' : '#4f9d70', .05)));
-            parts.forEach(item => item.g.scale(size, size, size).rotateY(turn));
-            return parts.map(item => part(item.g, item.tone, item.edge));
+        const { part } = s.lib;
+        const plant = (plan, size, turn) => {
+            const { trunk, heart, nuts, leaves } = Palm.grow(s.T, { height: 5.3 * size, ...plan });
+            const parts = [[trunk, '#b58f63', .04], [heart, '#8a7a4c', .03], ...nuts.map((nut, i) => [nut, i % 3 ? '#8fb04e' : '#a8703c', .028]), [leaves[0], '#4f9d70', .02], [leaves[1], '#6cbb8a', .02]];
+            return parts.map(([g, tone, edge]) => part(g.rotateY(turn), tone, edge));
         };
-        add(1, 'L', -14, 1.6, { h: 7, dir: -1, q: 1.4, lag: .26 }, grow2(1.02, .1));
-        add(1, 'R', 14.6, -.6, { h: 6, q: 1.4, lag: .3 }, grow2(.9, -.2));
+        add(1, 'L', -14, 1.6, { h: 7, dir: -1, q: 1.4, lag: .26 }, plant({ seed: 1.3, lean: 1.1 }, 1.08, 2.9));
+        add(1, 'R', 14.6, -.6, { h: 6, q: 1.4, lag: .3 }, plant({ seed: 4.1, lean: .9 }, .95, .3));
     }
 
     function sailboat() {
@@ -609,8 +598,7 @@ const Popup = (() => {
         put(1.9, -4.9, m(180), .1, saw(m(46), m(180), 0, 0).concat(saw(m(40), m(112), m(44), .35)));
         put(4.9, -6.3, m(223), .16, tower(m(75), m(223), m(37), '#3d4750', '#8795a0', 20, 14, { fill: [.36, .7], fold: '#6b7882' }));
         const first = tower(m(58), m(298), m(58), '#f8f5ec', '#9fb0ba', 26, 9, { fill: [.62, .5] });
-        [-.3, .3].forEach(x => first.push(part(between([x, m(296), 0], [x, m(355), 0], .045), '#a9a294', .025)));
-        put(7.5, -5.7, m(355), .22, first);
+        put(7.5, -5.7, m(298), .22, first);
         const w = m(48);
         const scotia = tower(w, m(238), w * .9, '#bd5844', '#7f3528', 21, 8, { fill: [.72, .4], fold: '#e59a86' });
         scotia.push(part(outline([[-w / 2, m(238)], [w / 2, m(238)], [w / 2, m(275)], [w * .3, m(275)], [w * .3, m(262)], [w * .12, m(262)], [w * .12, m(250)], [-w * .12, m(250)], [-w * .12, m(262)], [-w * .3, m(262)], [-w * .3, m(275)], [-w / 2, m(275)]], w * .86), '#bd5844', .05, .9));
@@ -729,6 +717,7 @@ const Popup = (() => {
         group.add(door, scroll, strut);
         group.matrixAutoUpdate = false;
         s.scene.add(group);
+        scroll.traverse(node => node.layers.enable(1));
         s.flap = { group, door, scroll, strut };
     }
 
@@ -757,14 +746,14 @@ const Popup = (() => {
         halo.setAttribute('color', new T.BufferAttribute(tint, 4));
         s.halo = new T.Mesh(halo, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }));
         s.halo.position.set(SPINE, PAGE - HALF - .02, .6);
+        [fill, key].forEach(lamp => lamp.layers.enable(1));
         s.scene.add(fill, key, floor, s.halo);
     }
 
-    function turning(t, [from, to], kind, grip) {
-        const { clamp, soft, ramp, wx, wy } = s.lib;
+    function turning(t, [from, to]) {
+        const { soft, ramp } = s.lib;
         if (t < from) return 0;
         if (t >= to) return Math.PI;
-        if (grip && grip.held === kind) return clamp(Math.atan2(Math.max(0, wy(grip.y) - PAGE), wx(grip.x) - SPINE), 0, Math.PI);
         return Math.PI * soft(ramp(t, from, to - .1));
     }
 
@@ -837,7 +826,7 @@ const Popup = (() => {
     }
 
     function poseScenes(t, pose, clock) {
-        const { ramp, soft, mix, back, out } = s.lib;
+        const { ramp, soft, mix, back, out, clamp } = s.lib;
         const one = pose[1].act;
         const [a, b] = s.cable.line;
         const along = mix(.1, .9, one);
@@ -868,8 +857,11 @@ const Popup = (() => {
         group.visible = pose.show[2] && pose[2].wide > .4;
         const at = trace('L', pose[2].high, pose[2].bow.L, FLAP.x);
         hinge(group, at, FLAP.z, Math.PI / 2, 1);
-        door.children[1].visible = t > CUE.flap[0];
-        door.rotation.x = -soft(ramp(t, ...CUE.flap)) * 2.05 - Math.sin(Math.max(0, t - CUE.flap[1]) * 5) * Math.exp(-Math.max(0, t - CUE.flap[1]) * 1.6) * .12 * (t > CUE.flap[1] ? 1 : 0);
+        door.children[1].visible = t > CUE.flap[0] && t < CUE.shut[1] + .5;
+        const open = Math.max(0, t - CUE.flap[1]);
+        const fall = ramp(t, ...CUE.shut);
+        const hop = clamp((t - CUE.shut[1]) / .5, 0, 1);
+        door.rotation.x = -(soft(ramp(t, ...CUE.flap)) * 2.05 + Math.sin(open * 5) * Math.exp(-open * 1.6) * .12) * (1 - fall * fall) - Math.sin(hop * Math.PI) * .13;
         const rise = out(ramp(t, ...CUE.rise));
         const gone = t >= CUE.take ? ramp(t, CUE.take, CUE.take + .7) : 0;
         const high = mix(.2, 9.4, rise) + Math.sin(clock * 2.2) * .14 * rise;
@@ -891,11 +883,26 @@ const Popup = (() => {
             s.T = lib.T();
         },
         scene() { return s.scene; },
-        draw(t, clock, grip) {
+        front() { return s.flap && s.flap.group.visible && s.flap.scroll.visible ? s.flap.scroll : null; },
+        grasp(t) {
             const { soft, ramp } = s.lib;
-            const lid = turning(t, CUE.lid, 'lid', grip);
-            const leaf = turning(t, CUE.leaf, 'leaf', grip);
+            const kind = ['lid', 'leaf', 'flap'].find(name => t > CUE[name][0] - 1.3 && t < CUE[name][1] + .9);
+            if (!kind || !s.held) return null;
+            const [from, to] = CUE[kind];
+            const at = trace('R', s.held.leaf, Math.sin(s.held.leaf) * .17, W);
+            const point = {
+                lid: () => new s.T.Vector3(-W - .4, .13 - HALF, GRIP).applyMatrix4(s.lid.matrixWorld),
+                leaf: () => new s.T.Vector3(at.x, at.y, GRIP),
+                flap: () => new s.T.Vector3(-.6, 0, FLAP.d + .08).applyMatrix4(s.flap.door.matrixWorld)
+            }[kind]();
+            return { point, weight: soft(ramp(t, from - 1.3, from - .15)) * (1 - soft(ramp(t, to, to + .9))) };
+        },
+        draw(t, clock) {
+            const { soft, ramp } = s.lib;
+            const lid = turning(t, CUE.lid);
+            const leaf = turning(t, CUE.leaf);
             const bow = Math.sin(leaf) * .17;
+            s.held = { lid, leaf };
             const pose = {
                 1: { low: leaf, high: lid, wide: lid - leaf, bow: { R: bow, L: 0 }, since: t - CUE.lid[1], act: soft(ramp(t, ...CUE.one)) },
                 2: { low: 0, high: leaf, wide: leaf, bow: { R: 0, L: bow }, since: t - CUE.leaf[1], act: soft(ramp(t, ...CUE.two)) }

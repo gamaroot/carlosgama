@@ -74,6 +74,35 @@ const Phone = (() => {
         s.scene.add(fill, key, floor);
     }
 
+    function cut() {
+        const T = s.T;
+        s.hole = true;
+        s.face.material = new T.MeshBasicMaterial({ color: '#000000', opacity: 0, blending: T.NoBlending });
+    }
+
+    function lay() {
+        const { w, h } = SCREEN;
+        const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, y]) => s.lib.spot(new s.T.Vector3(x * w * .518, y * h * .512, 0).applyMatrix4(s.face.matrixWorld)));
+        const ax = x1 - x2;
+        const ay = y1 - y2;
+        const bx = x3 - x2;
+        const by = y3 - y2;
+        const cx = x0 - x1 + x2 - x3;
+        const cy = y0 - y1 + y2 - y3;
+        const det = ax * by - bx * ay;
+        const g = (cx * by - bx * cy) / det;
+        const k = (ax * cy - cx * ay) / det;
+        const wide = s.video.offsetWidth;
+        const tall = s.video.offsetHeight;
+        s.video.style.setProperty('--quad', `matrix3d(${[
+            (x1 - x0 + g * x1) / wide, (y1 - y0 + g * y1) / wide, 0, g / wide,
+            (x3 - x0 + k * x3) / tall, (y3 - y0 + k * y3) / tall, 0, k / tall,
+            0, 0, 1, 0,
+            x0, y0, 0, 1
+        ].map(v => v.toFixed(8)).join(',')})`);
+        s.video.closest('.art').classList.add('is-cut');
+    }
+
     function handset() {
         const T = s.T;
         const { part, brick, cube, rod, solid } = s.lib;
@@ -88,11 +117,16 @@ const Phone = (() => {
             part(cube(2.1, .16, .04).translate(0, h / 2 - .74, z + .05), '#4b4a50', 0),
             part(rod(.17, .17, .05, 16).rotateX(Math.PI / 2).translate(1.8, h / 2 - .74, z + .05), '#39405e', 0)
         ]);
-        const still = new T.TextureLoader().load(s.video.poster);
-        still.colorSpace = T.SRGBColorSpace;
-        s.film = new T.VideoTexture(s.video);
-        s.film.colorSpace = T.SRGBColorSpace;
-        s.face = new T.Mesh(rounded(SCREEN.w, SCREEN.h, SCREEN.r), new T.MeshBasicMaterial({ map: still }));
+        s.face = new T.Mesh(rounded(SCREEN.w, SCREEN.h, SCREEN.r));
+        if (location.protocol === 'file:') {
+            cut();
+        } else {
+            const still = new T.TextureLoader().load(s.video.poster);
+            still.colorSpace = T.SRGBColorSpace;
+            s.film = new T.VideoTexture(s.video);
+            s.film.colorSpace = T.SRGBColorSpace;
+            s.face.material = new T.MeshBasicMaterial({ map: still });
+        }
         s.face.position.z = z + .06;
         const gloss = new T.Mesh(new T.ShapeGeometry(new T.Shape([[-6.9, 12.6], [-1.2, 12.6], [-7.1, 1.4]].map(([x, y]) => new T.Vector2(x, y)))), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .07, depthWrite: false }));
         gloss.position.z = z + .1;
@@ -154,7 +188,7 @@ const Phone = (() => {
 
     function screen() {
         const { video } = s;
-        if (video.paused || video.readyState < 2) return;
+        if (s.hole || video.paused || video.readyState < 2) return;
         if (!s.tested) {
             s.tested = true;
             const canvas = document.createElement('canvas');
@@ -166,7 +200,7 @@ const Phone = (() => {
                 s.face.material.map = s.film;
                 s.face.material.needsUpdate = true;
             } catch (error) {
-                console.warn(error);
+                cut();
             }
         }
     }
@@ -236,6 +270,7 @@ const Phone = (() => {
             s.rig.position.set(0, MID + Math.sin(clock * .9) * .3, 0);
             s.rig.rotation.set(Math.sin(clock * .5) * .035 - .02, TURN + Math.sin(clock * .42) * .13, Math.sin(clock * .6) * .012);
             poseFoes(clock);
+            if (s.hole) lay();
         }
     };
 })();

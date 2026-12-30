@@ -4,7 +4,7 @@ const Pyramid = (() => {
     const BRICK = { w: 10.1, h: 4.24, d: 6.4, r: .75, step: 10.6, rise: 4.3 };
     const BLOCK = { w: 21.8, h: 5, d: 6.4, r: 1.2 };
     const REST = 178;
-    const CUE = { fall: 5, hit: 5.68, lift: [10, 13], drop: 20, land: 20.54, sparks: [20.9, 23.6] };
+    const CUE = { fall: 5, hit: 5.68, lift: [10, 13], drop: 20, land: 20.54 };
     const EYES = [[1, 13], [5, 12.5], [9, 11], [12, 9], [18, 9.5], [20.3, 14], [24, 19]];
     const SIDES = [[1, -5], [6, -2], [12, 4], [19, 3], [24, 2]];
     const BRICKS = [
@@ -28,7 +28,6 @@ const Pyramid = (() => {
         bricks: [],
         block: null,
         dust: null,
-        chips: null,
         blot: null,
         lang: ''
     };
@@ -188,9 +187,7 @@ const Pyramid = (() => {
 
     function bits() {
         const { part, ball, join, swarm, kit } = s.lib;
-        const chip = new s.T.OctahedronGeometry(.42).scale(.8, 1.25, .8);
         s.dust = swarm(join([part(ball(.6, 12), '#f3e4c5', .05)]), 34, kit().haze, s.scene);
-        s.chips = swarm(join([part(chip, ORANGE, .05)]), 16, kit().ink, s.scene);
     }
 
     function alone(t) {
@@ -261,17 +258,6 @@ const Pyramid = (() => {
             }
         }
         s.dust.done(dusty);
-        const fly = ramp(t, ...CUE.sparks);
-        const flying = fly > 0 && fly < 1;
-        for (let i = 0; flying && i < 16; i++) {
-            const way = i / 15 * 2 - 1;
-            const go = out(fly);
-            const [px, pz] = swing(way * (6 + go * 9), (noise(i + 7) - .3) * (2 + go * 5));
-            const top = FLOOR + BRICK.rise * 2 + BLOCK.h;
-            const y = top + go * (5.6 + noise(i + 23) * 4.6 - Math.abs(way) * 3.4) - fly * fly * 3.4;
-            s.chips.set(i, px, y, pz, Math.min(1, fly * 9) * (1 - Math.pow(fly, 2.4)) * (.7 + noise(i + 61) * .7));
-        }
-        s.chips.done(flying);
     }
 
     function poseBlot(t, grip) {

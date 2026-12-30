@@ -197,12 +197,12 @@ const TALES = {
         first: 'wait',
         draw: drawStudy,
         tow: towLeaf,
-        hold: { award: DIPLOMA, rest: DIPLOMA },
+        hold: { fetched: DIPLOMA, award: DIPLOMA, rest: DIPLOMA },
         icon: { rest: STAR },
         cap: { rest: true },
         aim: { watch1: [250, 196], watch2: [290, 186] },
-        pose: { wait: 'think', grab1: 'lift', turn1: 'lift', watch1: 'point', grab2: 'lift', turn2: 'lift', watch2: 'point', flap: 'tug', open: 'tug', fetch: 'lift', award: 'bring', rest: 'grad' },
-        trip: { wait: [900, 20], grab1: [950, 0, 40], turn1: [1400, 0, 132, true], watch1: [750, 10], grab2: [1000, 0, 96], turn2: [1400, 0, 132, true], watch2: [750, 10], flap: [850, 14], open: [620, 0], fetch: [850, 16], award: [1000, 10], rest: null }
+        pose: { wait: 'think', grab1: 'turn', turn1: 'turn', watch1: 'point', grab2: 'turn', turn2: 'turn', watch2: 'point', flap: 'turn', open: 'turn', await: 'gaze', fetch: 'lift', fetched: 'bring', award: 'bring', rest: 'grad' },
+        trip: { wait: [900, 20], grab1: [950, 0, 40], turn1: [1400, 0, 132, true], watch1: [750, 10], grab2: [1000, 0, 96], turn2: [1400, 0, 132, true], watch2: [750, 10], flap: [850, 14], open: [620, 0], await: [520, 0], fetch: [750, 6], fetched: null, award: [1000, 10], rest: null }
     }
 };
 
@@ -245,22 +245,26 @@ function towRoof(art) {
     const roof = $('.hp-roof', art);
     const ropes = $$('.hp-ropes path', art);
     const swing = makeSwing();
-    return Guide.onFrame((x, y, lift) => {
+    return Guide.onFrame((x, y, lift, hands) => {
         const { unit, size, origin } = artScale(art);
         const held = art.dataset.r === 'air' && state.mode === 'stage';
         const angle = swing(x, unit, held);
         const solid = art.classList.contains('is-solid');
-        if (solid) Diorama.tow({ x: (x - origin.x) / unit, y: (y + lift - origin.y) / unit + 42 * size, size, angle, held });
+        const ends = hands.ends.map(end => ({ x: (x + end.x - origin.x) / unit, y: (y + end.y - origin.y) / unit }));
+        const hang = { x: (x - origin.x) / unit, y: (y + lift - origin.y) / unit + 42 * size };
+        if (solid) Diorama.tow({ ...hang, size, angle, held, ends });
         if (!held || solid) {
             if (roof.style.transform) roof.style.transform = '';
             return;
         }
         const rope = 34 + 58 * size;
         ropes.forEach((path, index) => {
-            const side = index ? 1 : -1;
-            path.setAttribute('d', `M${(side * 28 * size).toFixed(1)} ${(-rope).toFixed(1)}L${side * 28} -11`);
+            const dx = ends[index].x - hang.x;
+            const dy = ends[index].y - hang.y;
+            const turn = angle * Math.PI / 180;
+            path.setAttribute('d', `M${(dx * Math.cos(turn) + dy * Math.sin(turn)).toFixed(2)} ${(dy * Math.cos(turn) - dx * Math.sin(turn) - rope).toFixed(2)}L${index ? 28 : -28} -11`);
         });
-        roof.style.transform = `translate(${((x - origin.x) / unit).toFixed(2)}px, ${((y + lift - origin.y) / unit + 42 * size).toFixed(2)}px) rotate(${angle.toFixed(2)}deg) translate(0, ${rope.toFixed(2)}px)`;
+        roof.style.transform = `translate(${hang.x.toFixed(2)}px, ${hang.y.toFixed(2)}px) rotate(${angle.toFixed(2)}deg) translate(0, ${rope.toFixed(2)}px)`;
     });
 }
 
@@ -294,8 +298,7 @@ function towLeaf(art) {
         const turning = ['lid', 'leaf'].includes(b);
         const { unit, size, origin } = artScale(art);
         const hand = { x: (x - origin.x) / unit, y: (y + lift - origin.y) / unit + 42 * size, size };
-        if (art.classList.contains('is-solid')) Diorama.tow({ ...hand, held: turning ? b : '' });
-        else if (turning) bendLeaf(art, hand.x, hand.y);
+        if (turning && !art.classList.contains('is-solid')) bendLeaf(art, hand.x, hand.y);
     });
 }
 
@@ -449,8 +452,8 @@ function drawAdvise(art, p) {
 function drawStudy(art, p) {
     const paper = step => (art.classList.contains('is-solid') ? step : 'watch2');
     const first = p < 2 ? 'wait' : p < 4 ? 'grab1' : p < 7 ? 'turn1' : 'watch1';
-    const second = p < 18 ? 'grab2' : p < 21 ? 'turn2' : p < 29 ? 'watch2' : p < 31 ? paper('flap') : p < 33 ? paper('open') : 'watch2';
-    steerTale(art, p < 16 ? first : p < 35 ? second : p < 37 ? 'fetch' : p < 39 ? 'award' : 'rest');
+    const second = p < 18 ? 'grab2' : p < 21 ? 'turn2' : p < 22 ? 'watch2' : p < 24 ? paper('flap') : p < 26 ? paper('open') : paper('await');
+    steerTale(art, p < 16 ? first : p < 28 ? second : p < 30 ? 'fetch' : p < 31 ? 'fetched' : p < 33 ? 'award' : 'rest');
     if (mark(art, 'b', p < 4 ? 'shut' : p < 7 ? 'lid' : p >= 18 && p < 21 ? 'leaf' : 'open') && (p === 4 || p === 18)) {
         bendLeaf(art, BOOK.x + BOOK.reach, BOOK.y);
         if (state.mode === 'flow') turnAlone(art);
@@ -466,9 +469,9 @@ function drawStudy(art, p) {
         ], { duration: 440, easing: 'cubic-bezier(.2, .5, .5, 1)' });
     }
     mark($('.hp-bot', hero), 's', p < 28 ? 'done' : 'cheer');
-    mark($('.ed-dip', art), 'd', p < 32 ? 'in' : p < 37 ? 'up' : 'held');
+    mark($('.ed-dip', art), 'd', p < 25 ? 'in' : p < 30 ? 'up' : 'held');
     void art.offsetWidth;
-    mark(art, 'w', p < 5 ? 'dim' : p < 39 ? 'lit' : 'gold');
+    mark(art, 'w', p < 5 ? 'dim' : p < 33 ? 'lit' : 'gold');
 }
 
 function playTale(art, p) {
@@ -582,6 +585,16 @@ function setPose(scene, dir, flat) {
     scene.style.setProperty('--rx', flat ? '0deg' : `${dir * 9}deg`);
 }
 
+function shelter() {
+    const { scene } = state.beats[state.index];
+    const parts = $$('.scene__text, .hero > :is(p, ul, button), .langs__i > *', scene).filter(el => el.offsetWidth);
+    if (!parts.length) return;
+    const spots = parts.map(el => ({ ...layoutPoint(el), w: el.offsetWidth, h: el.offsetHeight }));
+    const x = Math.min(...spots.map(spot => spot.x));
+    const y = Math.min(...spots.map(spot => spot.y));
+    Env.shelter(x, y, Math.max(...spots.map(spot => spot.x + spot.w)) - x, Math.max(...spots.map(spot => spot.y + spot.h)) - y);
+}
+
 function swapScene(from, to, dir) {
     const flat = from.dataset.chapter === to.dataset.chapter;
     to.style.transition = 'none';
@@ -620,7 +633,6 @@ function showStep(scene, step, dir) {
 
 function markChapter() {
     document.body.dataset.chapter = state.beats[state.index].chapter;
-    $('.backdrop').style.setProperty('--prog', state.index);
 }
 
 function readHash() {
@@ -764,6 +776,7 @@ function moveGuide(instant) {
     const spot = guideSpot(beat);
     const token = ++state.token;
     hush();
+    shelter();
     Guide.pose('idle');
     $('#guide').classList.add('is-ready');
     let flight = Promise.resolve();
@@ -976,7 +989,6 @@ function initInput() {
 }
 
 function initPointer() {
-    const backdrop = $('.backdrop');
     let frame = 0;
     let mx = 0;
     let my = 0;
@@ -987,8 +999,6 @@ function initPointer() {
         if (frame) return;
         frame = requestAnimationFrame(() => {
             frame = 0;
-            backdrop.style.setProperty('--mx', mx.toFixed(3));
-            backdrop.style.setProperty('--my', my.toFixed(3));
             if (state.tilt) {
                 state.tilt.style.setProperty('--mx', mx.toFixed(3));
                 state.tilt.style.setProperty('--my', my.toFixed(3));
@@ -1015,6 +1025,7 @@ function raiseTale(three) {
             return;
         }
         const order = views.slice().sort((a, b) => !!near(b) - !!near(a));
+        Diorama.hands(Guide.touch);
         Diorama.init(three, idle, order, view => {
             if (state.mode !== 'stage' || !near(view)) return;
             if (view === 'game') {

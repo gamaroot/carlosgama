@@ -16,31 +16,38 @@ const Env = (() => {
     };
     const PLACES = [
         ['skyline', 12.5, -21, 1],
-        ['islands', -10.5, -16, 1],
-        ['harbour', 0, -19, 1],
+        ['islands', -4.3, -8.5, 1],
         ['corcovado', 13, -118, -1],
-        ['sugarloaf', -12.5, -113, -1],
+        ['sugarloaf', -10.5, -143, 1],
         ['beach', 9.5, -106, -1],
-        ['bay', 0, -110, 1],
         ['skyline', -12.5, -190, -1],
-        ['islands', 10.5, -184, -1],
-        ['harbour', 0, -187, -1]
+        ['islands', 5.9, -203, -1]
     ];
+    const ROOM = { skyline: [10, 6.5], corcovado: [5.6, 5.6], sugarloaf: [12, 9, -6, -2], beach: [7, 7, .7, 2] };
+    const WATER = [[9.5, -106, 12, 5, 16, 4.6], [-10.5, -143, -16.5, 8.5, 18, 5.2]];
+    const TOUR = { x: 1.7, z: 5.6, east: 1.16, north: -1.02, speed: .1 };
 
     const VERT = `
 uniform float uGrow;
 uniform float uNear;
 uniform float uFar;
+uniform vec2 uSkip;
 attribute vec3 onormal;
 attribute vec4 face;
 varying vec3 vN;
 varying vec4 vF;
 varying float vFog;
 void main() {
-    vec4 mv = modelViewMatrix * vec4(position + onormal * uGrow, 1.0);
-    vN = normalMatrix * normal;
+    vec4 spot = vec4(position + onormal * uGrow, 1.0);
+    vec3 lean = normal;
+#ifdef MANY
+    spot = instanceMatrix * spot;
+    lean = mat3(instanceMatrix) * lean;
+#endif
+    vec4 mv = modelViewMatrix * spot;
+    vN = normalMatrix * lean;
     vF = face;
-    vFog = max(smoothstep(uNear, uFar, -mv.z), 1.0 - smoothstep(5.5, 9.5, -mv.z));
+    vFog = max(smoothstep(uNear, uFar, -mv.z), 1.0 - smoothstep(uSkip.x, uSkip.y, -mv.z));
     gl_Position = projectionMatrix * mv;
 }`;
 
@@ -51,6 +58,7 @@ uniform vec3 uC;
 uniform vec3 uInk;
 uniform vec3 uPaper;
 uniform vec2 uView;
+uniform vec4 uQuiet;
 uniform float uKind;
 uniform float uLine;
 varying vec3 vN;
@@ -73,29 +81,9 @@ void main() {
     c = mix(c, uInk, max(m, uLine));
     vec2 q = (gl_FragCoord.xy / uView - 0.5) * vec2(1.0, 0.85);
     float mid = 1.0 - smoothstep(0.16, 0.5, length(q));
-    gl_FragColor = vec4(mix(c, uPaper, max(vFog, mid * 0.62)), 1.0);
-}`;
-
-    const DOT_VERT = `
-uniform float uSize;
-uniform float uNear;
-uniform float uFar;
-varying float vFog;
-void main() {
-    vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    vFog = smoothstep(uNear, uFar, -mv.z);
-    gl_PointSize = uSize / max(0.5, -mv.z);
-    gl_Position = projectionMatrix * mv;
-}`;
-
-    const DOT_FRAG = `
-uniform vec3 uInk;
-varying float vFog;
-void main() {
-    float a = 1.0 - smoothstep(0.34, 0.5, length(gl_PointCoord - 0.5));
-    a *= 1.0 - vFog;
-    if (a < 0.02) discard;
-    gl_FragColor = vec4(uInk, a);
+    vec2 gap = max(abs(gl_FragCoord.xy / uView - uQuiet.xy) - uQuiet.zw, 0.0);
+    float calm = (1.0 - smoothstep(0.0, 0.11, length(gap))) * 0.86;
+    gl_FragColor = vec4(mix(c, uPaper, max(vFog, max(mid * 0.62, calm))), 1.0);
 }`;
 
     const s = {
@@ -104,8 +92,9 @@ void main() {
         renderer: null,
         scene: null,
         camera: null,
-        floor: null,
         sets: [],
+        movers: [],
+        quiet: [.5, .5, 0, 0],
         shared: null,
         index: 0,
         cam: null,
@@ -122,6 +111,7 @@ void main() {
         load: 0,
         ticks: 0,
         strikes: 0,
+        lean: false,
         off: false,
         total: 20
     };
@@ -326,18 +316,6 @@ void main() {
         return g.rotateX(-Math.PI / 2);
     }
 
-    function wave(T, x, z, length, turn) {
-        const top = [];
-        const low = [];
-        for (let i = 0; i <= 16; i++) {
-            const u = i / 16 * length - length / 2;
-            const v = Math.sin(i / 16 * Math.PI * 4) * .16;
-            top.push([u, v + .07]);
-            low.unshift([u, v - .07]);
-        }
-        return put(plate(T, top.concat(low), .08), x, 0, z, turn);
-    }
-
     function office(T, w, h, d, x, z) {
         const g = new T.BoxGeometry(w, h, d).toNonIndexed();
         const nor = g.attributes.normal;
@@ -361,43 +339,8 @@ void main() {
         ].map(part => put(part, x, 0, z, turn, size));
     }
 
-    function isle(T, x, z, rx, rz, seed, depth) {
-        const points = [];
-        for (let i = 0; i < 30; i++) {
-            const a = i / 30 * Math.PI * 2;
-            const r = 1 + Math.sin(a * 2 + seed) * .14 + Math.sin(a * 3 + seed * 2.1) * .09 + Math.sin(a * 5 + seed * .7) * .05;
-            points.push([Math.cos(a) * rx * r, Math.sin(a) * rz * r]);
-        }
-        return plate(T, points, depth).translate(x, 0, z);
-    }
-
-    function arch(T, span, rise, width) {
-        const top = [];
-        const low = [];
-        for (let i = 0; i <= 12; i++) {
-            const x = (i / 12 - .5) * span;
-            const y = Math.sin(i / 12 * Math.PI) * rise;
-            top.push(new T.Vector2(x, y + .1));
-            low.unshift(new T.Vector2(x, y));
-        }
-        return new T.ExtrudeGeometry(new T.Shape(top.concat(low)), { depth: width, bevelEnabled: false }).translate(0, 0, -width / 2);
-    }
-
-    function palm(T, x, z, size, turn) {
-        const parts = [beam(T, [0, 0, 0], [.4, 2.3, 0], .08)];
-        for (let i = 0; i < 6; i++) {
-            parts.push(new T.SphereGeometry(.5, 6, 4).scale(1.2, .07, .3).translate(.6, 0, 0).rotateZ(-.5).rotateY(i * Math.PI / 3).translate(.4, 2.34, 0));
-        }
-        return parts.map(part => put(part, x, 0, z, turn, size));
-    }
-
     function parasol(T, x, z) {
         return [pole(T, .03, .03, 1, x, 0, z, 4), new T.ConeGeometry(.56, .3, 8).translate(x, 1.1, z)];
-    }
-
-    function boat(T, x, z, size, turn) {
-        const sail = new T.ExtrudeGeometry(new T.Shape([new T.Vector2(.06, .34), new T.Vector2(.8, .34), new T.Vector2(.06, 1.8)]), { depth: .04, bevelEnabled: false }).translate(0, 0, -.02);
-        return [box(T, 1.3, .24, .44, 0, 0, 0), pole(T, .03, .03, 1.7, 0, .2, 0, 4), sail].map(part => put(part, x, 0, z, turn, size));
     }
 
     function cruiser(T) {
@@ -531,6 +474,189 @@ void main() {
         };
     }
 
+    const RIO = .019;
+    const LOAF = { turn: .5, wide: 1.04, deep: .9, flute: .05, rise: [[258, 0], [238, 28], [212, 70], [191, 120], [173, 175], [154, 230], [131, 280], [104, 322], [75, 355], [45, 380], [21, 392], [0, 396]] };
+    const URCA = { turn: .7, wide: 1.2, deep: .88, flute: .06, rise: [[262, 0], [250, 30], [232, 70], [206, 110], [174, 148], [136, 180], [96, 203], [56, 215], [26, 219], [0, 220]] };
+    const SUMMIT = [0, 0];
+    const HILL = [-11.8, -7.3];
+    const SHORE = [-9.6, 2.6];
+
+    function bulge({ turn, wide, deep, flute, rise }, a, y) {
+        const u = Math.cos(a - turn) / wide;
+        const v = Math.sin(a - turn) / deep;
+        const high = clamp(y / rise[rise.length - 1][1], 0, 1);
+        const wave = Math.sin(a * 5 + 1.3) * .5 + Math.sin(a * 11 + 2.1) * .32 + Math.sin(a * 17 + .4) * .22;
+        return (1 + wave * flute * Math.sqrt(1 - high)) / Math.hypot(u, v);
+    }
+
+    function girth({ rise }, y) {
+        const i = rise.findIndex(([, h], k) => k && h >= y);
+        const [r0, y0] = rise[i - 1];
+        const [r1, y1] = rise[i];
+        return r0 + (r1 - r0) * (y - y0) / (y1 - y0);
+    }
+
+    function level(spec, x, z) {
+        const a = Math.atan2(z, x);
+        const top = spec.rise[spec.rise.length - 1][1];
+        let low = 0;
+        let high = top;
+        for (let i = 0; i < 18; i++) {
+            const y = (low + high) / 2;
+            if (girth(spec, y) * bulge(spec, a, y) > Math.hypot(x, z)) low = y;
+            else high = y;
+        }
+        return low;
+    }
+
+    function mount(T, spec, [x, z]) {
+        const sides = 44;
+        const rows = new T.SplineCurve(spec.rise.map(([r, y]) => new T.Vector2(r, y))).getPoints(26);
+        const pos = [];
+        const index = [];
+        rows.forEach(({ x: r, y }, i) => {
+            for (let k = 0; k < sides; k++) {
+                const a = k / sides * Math.PI * 2;
+                const reach = Math.max(0, r) * bulge(spec, a, y) * RIO;
+                pos.push(x + Math.cos(a) * reach, y * RIO, z + Math.sin(a) * reach);
+                if (i === rows.length - 1) continue;
+                const p = i * sides + k;
+                const q = i * sides + (k + 1) % sides;
+                index.push(p, p + sides, q + sides, p, q + sides, q);
+            }
+        });
+        const g = new T.BufferGeometry();
+        g.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3));
+        g.setIndex(index);
+        g.computeVertexNormals();
+        return g;
+    }
+
+    function woods(T, spec, [x, z], top, mask) {
+        const sides = 96;
+        const rows = 34;
+        const cells = 38;
+        const n = (i, j, v) => {
+            const h = Math.sin(((i + cells) % cells) * 12.9898 + j * 78.233 + v * 37.719) * 43758.5453;
+            return h - Math.floor(h);
+        };
+        const crown = (a, y) => {
+            const u = a / Math.PI / 2 * cells;
+            const v = y / 30;
+            let best = 0;
+            for (let i = Math.floor(u) - 1; i < u + 1; i++) {
+                for (let j = Math.floor(v) - 1; j < v + 1; j++) {
+                    const d = Math.hypot(i + .25 + n(i, j, 1) * .5 - u, j + .25 + n(i, j, 2) * .5 - v) / (.62 + n(i, j, 3) * .2);
+                    if (d < 1) best = Math.max(best, Math.sqrt(1 - d * d));
+                }
+            }
+            return best;
+        };
+        const pos = [];
+        const index = [];
+        for (let r = 0; r <= rows; r++) {
+            const y = top * r / rows;
+            for (let k = 0; k < sides; k++) {
+                const a = k / sides * Math.PI * 2;
+                const cover = clamp(mask(a, y) * 4, 0, 1);
+                const tall = (17 - 10 * y / top) * (.3 + crown(a, y) * .8);
+                const reach = (girth(spec, y) * bulge(spec, a, y) - 9 + cover * (9 + tall)) * RIO;
+                pos.push(x + Math.cos(a) * reach, (y + cover * tall * .5) * RIO, z + Math.sin(a) * reach);
+                if (r === rows) continue;
+                const p = r * sides + k;
+                const q = r * sides + (k + 1) % sides;
+                index.push(p, p + sides, q + sides, p, q + sides, q);
+            }
+        }
+        const g = new T.BufferGeometry();
+        g.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3));
+        g.setIndex(index);
+        g.computeVertexNormals();
+        return g;
+    }
+
+    function cableway() {
+        const join = (from, to, off0, off1, y0, y1) => {
+            const dx = to[0] - from[0];
+            const dz = to[1] - from[1];
+            const len = Math.hypot(dx, dz);
+            const a = [from[0] + dx / len * off0 * RIO, y0 * RIO, from[1] + dz / len * off0 * RIO];
+            const b = [to[0] - dx / len * off1 * RIO, y1 * RIO, to[1] - dz / len * off1 * RIO];
+            return { a, b, side: [-dz / len, dx / len], turn: Math.atan2(-dz, dx), sag: .018 * len };
+        };
+        return [join(SHORE, HILL, 14, 74, 40, 262), join(HILL, SUMMIT, 74, 54, 262, 420)];
+    }
+
+    function along({ a, b, side, sag }, k, hand) {
+        return [
+            a[0] + (b[0] - a[0]) * k + side[0] * hand * .17,
+            a[1] + (b[1] - a[1]) * k - sag * 4 * k * (1 - k),
+            a[2] + (b[2] - a[2]) * k + side[1] * hand * .17
+        ];
+    }
+
+    function sugarloaf(T) {
+        const lines = cableway();
+        const ropes = lines.flatMap(line => [1, -1].flatMap(hand => Array.from({ length: 10 }, (unused, i) => beam(T, along(line, i / 10, hand), along(line, (i + 1) / 10, hand), .014))));
+        const at = (g, [x, z], turn) => g.rotateY(turn).translate(x, 0, z);
+        const spot = ([x, , z]) => [x, z];
+        const [first, second] = lines;
+        const m = (w, h, d, x, y, z) => box(T, w * RIO, h * RIO, d * RIO, x * RIO, y * RIO, z * RIO);
+        const dock = (end, turn, foot, roof) => [
+            at(m(34, roof - foot - 12, 40, 0, foot, 0), spot(end), turn),
+            ...[-1, 1].map(side => at(m(5, roof - foot + 14, 5, 0, foot, side * 21), spot(end), turn))
+        ];
+        const lids = (end, turn, roof) => [at(m(48, 6, 54, 0, roof - 12, 0), spot(end), turn), at(m(9, 6, 50, 0, roof + 8, 0), spot(end), turn)];
+        const houses = [
+            ...dock(first.a, first.turn, 0, 30), ...dock(first.b, first.turn, 196, 250), ...dock(second.a, second.turn, 196, 250), ...dock(second.b, second.turn, 356, 408),
+            at(m(92, 24, 40, 0, 212, 0), HILL, .5), at(m(46, 20, 34, 0, 386, 0), SUMMIT, .3), at(m(70, 22, 34, -40, 0, 14), SHORE, first.turn)
+        ];
+        const roofs = [
+            ...lids(first.a, first.turn, 30), ...lids(first.b, first.turn, 250), ...lids(second.a, second.turn, 250), ...lids(second.b, second.turn, 408),
+            at(m(102, 6, 48, 0, 236, 0), HILL, .5), at(m(54, 6, 42, 0, 406, 0), SUMMIT, .3), at(m(80, 6, 42, -40, 22, 14), SHORE, first.turn),
+            pole(T, .02, .01, .62, .12, 412 * RIO, 0, 4)
+        ];
+        const hold = [
+            new T.SphereGeometry(1, 16, 10).scale(.21, .13, .135).translate(0, -.4, 0),
+            new T.CylinderGeometry(.15, .15, .03, 14).scale(1.12, 1, .76).translate(0, -.27, 0)
+        ];
+        const trim = [
+            new T.CylinderGeometry(1, 1, .1, 18, 1).scale(.213, 1, .138).translate(0, -.375, 0),
+            box(T, .022, .25, .022, 0, -.27, 0), box(T, .17, .035, .05, 0, -.03, 0)
+        ];
+        const cabins = lines.flatMap((line, n) => [1, -1].map(hand => (mesh, t) => {
+            const lap = (t / 34 + n * .31) % 1;
+            const go = lap < .5 ? lap * 2 : 2 - lap * 2;
+            const k = ease(clamp(go * 1.16 - .08, 0, 1));
+            const [x, y, z] = along(line, .015 + (hand > 0 ? k : 1 - k) * .97, hand);
+            mesh.position.set(x, y, z);
+            mesh.rotation.y = line.turn;
+            mesh.rotation.z = Math.sin(t * 1.7 + n * 2 + hand) * .035;
+        }));
+        const body = fuse(T, hold);
+        const glass = fuse(T, trim);
+        return [
+            { geo: fuse(T, [mount(T, LOAF, SUMMIT), mount(T, URCA, HILL)]), tone: 'stone', edge: .045 },
+            { geo: fuse(T, [
+                woods(T, LOAF, SUMMIT, 96, (a, y) => .52 + Math.sin(a * 3 + 1) * .2 + Math.sin(a * 7) * .1 - y / 84),
+                woods(T, URCA, HILL, 208, (a, y) => .5 + Math.sin(a * 2 + .4) * .3 + Math.sin(a * 5 + y * .02) * .22 - Math.max(0, y - 120) / 260)
+            ]), tone: 'amber', edge: .016 },
+            { geo: fuse(T, houses), tone: 'shell', edge: .022 },
+            { geo: fuse(T, roofs.concat(ropes)), tone: 'gold', edge: .012 },
+            ...cabins.flatMap(move => [{ geo: body, tone: 'shell', edge: .02, move }, { geo: glass, tone: 'glass', edge: .012, move }])
+        ];
+    }
+
+    function coconut(T, options) {
+        const { trunk, heart, nuts, leaves } = Palm.grow(T, options);
+        return [
+            { geo: fuse(T, [trunk, heart]), tone: 'stone', edge: .016 },
+            { geo: fuse(T, nuts), tone: 'glass', edge: .01 },
+            { geo: fuse(T, [leaves[0]]), tone: 'amber', edge: .008 },
+            { geo: fuse(T, [leaves[1]]), tone: 'gold', edge: .008 }
+        ];
+    }
+
     function scenery(T) {
         const m = 15 / 553.3;
         const metres = points => points.map(point => point.map(v => v * m));
@@ -554,7 +680,7 @@ void main() {
             spun(T, metres([[0, 541], [1, 541], [.8, 552.4], [0, 553.3]]), 12)
         ].concat([0, 1, 2].map(i => box(T, .9 * m, 318 * m, 2.6 * m, 4.9 * m, 14 * m, 0).rotateY(Math.PI / 3 + i * Math.PI * 2 / 3)));
         legs.concat(shaft, glazing).forEach(part => part.rotateY(.5));
-        const blocks = [[-3.2, -1, 1.7, 1.7, 7.6], [-5.2, .6, 1.5, 1.5, 5.4], [-1.7, 1.3, 1.3, 1.3, 4.2], [2.5, -1.2, 1.8, 1.6, 8.2], [4.6, -1.4, 1.4, 1.4, 6], [6.4, -.8, 1.6, 1.6, 4.6], [-7, -.6, 1.6, 1.4, 6.6], [8, .2, 1.2, 1.2, 3.6], [-4.4, 2.2, 1.2, 1.1, 2.8], [1.2, -2.4, 1.5, 1.5, 6.8]];
+        const blocks = [[-3.2, -1, 1.7, 1.7, 7.6], [-4.2, .8, 1.4, 1.4, 5.4], [-1.7, 1.3, 1.3, 1.3, 4.2], [2.5, -1.2, 1.8, 1.6, 8.2], [4.6, -1.4, 1.4, 1.4, 6], [6.4, -.8, 1.6, 1.6, 4.6], [-4.3, -2.75, 1.6, 1.4, 6.6], [8, .2, 1.2, 1.2, 3.6], [-3.9, 2.4, 1.2, 1.1, 2.8], [.8, -2.45, 1.5, 1.5, 6.8]];
         const towers = [];
         blocks.forEach(([x, z, w, d, h], i) => {
             towers.push(office(T, w, h, d, x, z));
@@ -564,13 +690,8 @@ void main() {
         const arena = stadium(T);
         Object.values(arena).flat().forEach(part => put(part, 3.15, 0, 2.7, -.3, m));
 
-        const isles = [[.2, .4, 3.3, 1.9, 1, .3], [2.7, -3.5, 2.3, 1.3, 4, .27], [-2.3, 3.9, 2.5, 1.4, 7, .24], [-4, -2.3, 1.2, .8, 9, .33]];
-        const land = isles.map(([x, z, rx, rz, seed, depth]) => isle(T, x, z, rx, rz, seed, depth));
-        const rim = isles.map(([x, z, rx, rz, seed]) => isle(T, x, z, rx + .42, rz + .36, seed, .1));
-        const green = [[-1.9, .5, 1.05], [-.7, -.5, .9], [.5, .9, 1.15], [1.6, -.2, 1], [2.5, .7, .85], [-.3, 1.3, .8], [2.1, -3.4, 1], [3.2, -3.8, .9], [3.6, -3.1, .75], [-4, -2.3, .85], [-4.1, 3.7, .7]].flatMap(([x, z, size], i) => leafy(T, x, z, size, i * 1.7));
-        const dock = [put(arch(T, 1.7, .35, .28), 1.95, .26, -1.65, .905)].concat(boat(T, 2.3, 3.3, .6, .3));
         const liner = cruiser(T);
-        Object.values(liner).flat().forEach(part => put(part.translate(-19, 0, 0), 1.3, 0, 3.3, .22, .085));
+        Object.values(liner).flat().forEach(part => put(part.translate(-19, 0, 0), 0, 0, 0, 0, .056));
 
         const peak = rock(T, [[4.6, 0], [4, 1.6], [3.1, 3.6], [2.1, 5.8], [1.2, 7.6], [.75, 8.7], [.52, 9.2], [0, 9.3]], 9, .22, 3);
         const pleats = [8, 19.5].map(y => Array.from({ length: 24 }, (unused, i) => {
@@ -595,9 +716,12 @@ void main() {
         ].map(stand);
         const plinth = [flat(pole(T, 4.75, 4.5, 7.2, 0, 0, 0, 8)), flat(pole(T, 4.1, 4.1, .8, 0, 7.2, 0, 8))].map(part => stand(part.rotateY(Math.PI / 8)));
 
-        const loaf = rock(T, [[2.5, 0], [2.45, 1.4], [2.25, 3.2], [1.9, 4.8], [1.35, 6.1], [.7, 6.9], [0, 7.15]], 10, .12, 7).scale(1.15, 1, .9);
-        const urca = rock(T, [[2.6, 0], [2.4, 1], [1.9, 2.2], [1.1, 3], [0, 3.3]], 9, .14, 11).translate(-3.8, 0, .7);
-        const cable = [beam(T, [-3.8, 3.3, .7], [-.5, 6.8, .1], .03), box(T, .34, .24, .22, -2.3, 4.72, .43)];
+        const sail = (mesh, t) => {
+            const a = 1.1 - t * TOUR.speed;
+            mesh.position.set((TOUR.north + .42) * Harbour.KM + Math.cos(a) * TOUR.x, Math.sin(t * 1.3) * .012, (TOUR.east - 2.83) * Harbour.KM + Math.sin(a) * TOUR.z);
+            mesh.rotation.y = Math.atan2(Math.cos(a) * TOUR.z, Math.sin(a) * TOUR.x);
+            mesh.rotation.x = Math.sin(t * 1.1) * .025;
+        };
 
         const sand = [];
         const edge = [];
@@ -607,29 +731,30 @@ void main() {
             edge.unshift([Math.sin(a) * 4, Math.cos(a) * 4 - 5]);
         }
         const shore = [plate(T, sand.concat(edge), .12)];
-        const palms = [[-3.6, 2.6, 1, 0], [-1.4, 4, 1.2, 2], [1.2, 4.2, 1, 4], [3.4, 2.9, 1.15, 1], [-4.6, .6, .9, 3], [4.5, .8, .95, 5]].flatMap(([x, z, size, turn]) => palm(T, x, -z + 5 - 5.4, size, turn));
+        const groves = [
+            [{ seed: 1.3, lean: .62 }, [[-3.6, -3, 1, .4], [1.2, -4.6, 1.02, 2.6], [-4.7, -1, .88, 3.4]]],
+            [{ seed: 4.1, lean: .36 }, [[-1.3, -4.4, 1.16, 1.4], [3.5, -3.3, 1.08, .2], [4.7, -1.2, .92, 5]]]
+        ].flatMap(([plan, spots]) => coconut(T, plan).map(piece => ({ ...piece, spots })));
         const shade = [[-2.4, 2.2], [-.2, 3.2], [2.2, 2.6], [3.6, 1.2]].flatMap(([x, z]) => parasol(T, x, -z + 5 - 5.4 + 1.3));
 
-        const water = spots => spots.map(([x, z, length, turn]) => wave(T, x, z, length, turn));
         return {
             skyline: [{ geo: fuse(T, legs.concat(shaft)), tone: 'gold', edge: .03 }, { geo: fuse(T, glazing), tone: 'glass', edge: .02 }, { geo: fuse(T, towers), tone: 'stone', kind: 4 }, { geo: fuse(T, arena.shell), tone: 'shell', edge: .042 }, { geo: fuse(T, arena.shade), tone: 'stone', edge: .001 }, { geo: fuse(T, arena.wall), tone: 'stone', edge: .042 }, { geo: fuse(T, arena.pane), tone: 'pane', edge: .001 }, { geo: fuse(T, arena.sign), tone: 'glass', edge: .001 }],
-            islands: [{ geo: fuse(T, rim), tone: 'peach' }, { geo: fuse(T, land.concat(dock)), tone: 'stone' }, { geo: fuse(T, green), tone: 'amber' }],
-            harbour: [{ geo: fuse(T, water([[-3, 3, 3, .2], [2.4, -1, 3.4, -.1], [-1.4, -5, 2.8, .3], [3.6, 5, 2.6, 0], [-4.4, -9, 3, -.2]]).concat(boat(T, -3.4, -2, 1, .5), boat(T, 3.2, -7, .8, -.4))), tone: 'stone' }, { geo: fuse(T, liner.hull), tone: 'shell', edge: .028 }, { geo: fuse(T, liner.dark), tone: 'pane', edge: .001 }, { geo: fuse(T, liner.gear), tone: 'gold', edge: .014 }],
+            islands: [...Harbour.islands(T, { fuse, plate, box, pole, leafy, put }), { geo: fuse(T, liner.hull), tone: 'shell', edge: .02, move: sail }, { geo: fuse(T, liner.dark), tone: 'pane', edge: .001, move: sail }, { geo: fuse(T, liner.gear), tone: 'gold', edge: .014, move: sail }],
             corcovado: [{ geo: fuse(T, [peak]), tone: 'stone' }, { geo: fuse(T, christ), tone: 'gold', edge: .02 }, { geo: fuse(T, plinth), tone: 'amber', edge: .03 }],
-            sugarloaf: [{ geo: fuse(T, [loaf, urca]), tone: 'stone' }, { geo: fuse(T, cable), tone: 'gold' }],
-            beach: [{ geo: fuse(T, shore), tone: 'amber' }, { geo: fuse(T, palms.concat(shade)), tone: 'gold' }],
-            bay: [{ geo: fuse(T, water([[-2.6, 4, 3.2, .1], [2.8, 1, 3, -.2], [-1, -3, 3.4, .25], [3.4, -6, 2.6, 0], [-3.8, -8, 2.8, -.15]]).concat(boat(T, 2.6, 4.4, .9, -.5), boat(T, -3, -5.6, 1, .6))), tone: 'stone' }]
+            sugarloaf: sugarloaf(T),
+            beach: [{ geo: fuse(T, shore), tone: 'amber' }, { geo: fuse(T, shade), tone: 'gold' }, ...groves]
         };
     }
 
-    function material(T, cache, tone, kind, line, edge) {
-        const key = `${tone}${kind}${line}${edge}`;
+    function material(T, cache, tone, kind, line, edge, many) {
+        const key = `${tone}${kind}${line}${edge}${many}`;
         if (cache[key]) return cache[key];
         const c = TONES[tone].map(hex => new T.Vector3(...rgb(hex)));
         cache[key] = new T.ShaderMaterial({
             vertexShader: VERT,
             fragmentShader: FRAG,
             side: line ? T.BackSide : T.FrontSide,
+            defines: many ? { MANY: 1 } : {},
             uniforms: {
                 uA: { value: c[0] },
                 uB: { value: c[1] },
@@ -640,8 +765,10 @@ void main() {
                 uGrow: { value: line ? edge || .06 : 0 },
                 uPaper: s.shared.uPaper,
                 uView: s.shared.uView,
-                uNear: s.shared.uWideNear,
-                uFar: s.shared.uWideFar
+                uQuiet: s.shared.uQuiet,
+                uNear: s.shared.uNear,
+                uFar: s.shared.uFar,
+                uSkip: { value: many ? new T.Vector2(3.2, 5) : new T.Vector2(5.5, 9.5) }
             }
         });
         return cache[key];
@@ -649,47 +776,42 @@ void main() {
 
     function populate(T) {
         const cache = {};
-        const length = s.total * STEP + 70;
         const kit = scenery(T);
         PLACES.forEach(([name, bx, bz, flip]) => {
             const group = new T.Group();
             kit[name].forEach(piece => {
-                const mesh = new T.Mesh(piece.geo, material(T, cache, piece.tone, piece.kind || 0, 0));
-                mesh.add(new T.Mesh(piece.geo, material(T, cache, piece.tone, piece.kind || 0, 1, piece.edge)));
-                group.add(mesh);
+                (piece.spots || [[0, 0, 1, 0]]).forEach(([x, z, size, turn]) => {
+                    const mesh = new T.Mesh(piece.geo, material(T, cache, piece.tone, piece.kind || 0, 0));
+                    mesh.add(new T.Mesh(piece.geo, material(T, cache, piece.tone, piece.kind || 0, 1, piece.edge)));
+                    mesh.position.set(x, 0, z);
+                    mesh.rotation.y = turn;
+                    mesh.scale.setScalar(size);
+                    group.add(mesh);
+                    if (piece.move) s.movers.push({ group, mesh, move: piece.move });
+                });
             });
-            s.sets.push({ group, bx, bz, flip });
+            const long = name === 'islands';
+            s.sets.push({ group, bx, bz, flip, long, back: long ? 32 : 10, front: long ? 32 : 10 });
             s.scene.add(group);
         });
 
-        const cols = 46;
-        const gap = 1.5;
-        const rows = Math.ceil((length + 20) / gap);
-        const pts = new Float32Array(cols * rows * 3);
-        for (let r = 0; r < rows; r++) {
-            for (let c = 0; c < cols; c++) {
-                const o = (r * cols + c) * 3;
-                pts[o] = (c - cols / 2 + (r % 2 ? .5 : 0)) * gap;
-                pts[o + 1] = FLOOR;
-                pts[o + 2] = 20 - r * gap;
-            }
-        }
-        const geo = new T.BufferGeometry();
-        geo.setAttribute('position', new T.BufferAttribute(pts, 3));
-        s.floor = new T.Points(geo, new T.ShaderMaterial({
-            vertexShader: DOT_VERT,
-            fragmentShader: DOT_FRAG,
-            transparent: true,
-            depthWrite: false,
-            uniforms: {
-                uInk: { value: new T.Vector3(...rgb('#e6cba3')) },
-                uSize: { value: 60 },
-                uNear: s.shared.uNear,
-                uFar: s.shared.uFar
-            }
+        s.scene.add(Traffic.build({
+            T,
+            FLOOR,
+            shared: s.shared,
+            fuse,
+            leafy,
+            box,
+            pole,
+            material: (tone, line, edge) => material(T, cache, tone, 0, line, edge, 1),
+            coconut: options => coconut(T, options),
+            harbours: PLACES.filter(([name]) => name === 'islands').map(([, x, z, flip]) => [x, z, flip]),
+            taken: (x, z) => Harbour.wet(x, z) || PLACES.some(([name, bx, bz]) => {
+                const [w, d, ox = 0, oz = 0] = ROOM[name] || [0, 0];
+                return Math.abs(x - bx - ox) < w && Math.abs(z - bz - oz) < d;
+            }),
+            wet: (x, z) => Harbour.wet(x, z) || s.shared.uWater.value.some(({ x: cx, y: cz, z: rx, w: rz }) => Math.hypot((x - cx) / rx, (z - cz) / rz) < 1.16)
         }));
-        s.floor.frustumCulled = false;
-        s.scene.add(s.floor);
     }
 
     function resize() {
@@ -706,9 +828,10 @@ void main() {
         const fit = .6 + (s.ax - .5) * .8;
         s.sets.forEach(set => {
             set.group.position.set(set.bx * s.ax, FLOOR, set.bz);
-            set.group.scale.set(set.flip * fit, fit, fit);
+            set.group.scale.set(set.flip * fit, fit, set.long ? set.flip * fit : fit);
         });
-        s.floor.material.uniforms.uSize.value = .085 * h * ratio / (2 * Math.tan(FOV * Math.PI / 360));
+        WATER.forEach(([bx, bz, ox, oz, rx, rz], i) => s.shared.uWater.value[i].set(bx * s.ax + ox * fit, bz + oz * fit, rx * fit, rz * fit));
+        Traffic.resize(s.ax, fit);
         const to = station(s.index);
         if (s.tween) s.tween.to = to;
         else s.cam = to;
@@ -729,6 +852,9 @@ void main() {
             if (slow && s.quality > .5) {
                 s.quality = Math.max(.5, s.quality * .72);
                 resize();
+            } else if (slow && !s.lean) {
+                s.lean = true;
+                Traffic.thin();
             } else if (slow && ++s.strikes > 3) {
                 s.off = true;
                 document.documentElement.classList.remove('has-env');
@@ -762,7 +888,14 @@ void main() {
             s.camera.updateProjectionMatrix();
         }
 
-        s.sets.forEach(set => { set.group.visible = set.bz - 10 < c.z + 6.5 && set.bz + 10 > c.z - 86; });
+        s.sets.forEach(set => { set.group.visible = set.bz - set.back < c.z + 6.5 && set.bz + set.front > c.z - 86; });
+        s.movers.forEach(({ group, mesh, move }) => { if (group.visible) move(mesh, t); });
+        const glide = s.calm ? 1 : Math.min(1, dt * 4.5);
+        s.quiet.forEach((v, i) => {
+            const now = s.shared.uQuiet.value.getComponent(i);
+            s.shared.uQuiet.value.setComponent(i, now + (v - now) * glide);
+        });
+        Traffic.draw(t, s.camera);
         s.renderer.render(s.scene, s.camera);
     }
 
@@ -777,10 +910,10 @@ void main() {
         s.shared = {
             uPaper: { value: new T.Vector3(...PAPER) },
             uView: { value: new T.Vector2(1, 1) },
-            uNear: { value: 5 },
-            uFar: { value: 42 },
-            uWideNear: { value: 10 },
-            uWideFar: { value: 84 }
+            uQuiet: { value: new T.Vector4(...s.quiet) },
+            uWater: { value: WATER.map(() => new T.Vector4()) },
+            uNear: { value: 10 },
+            uFar: { value: 84 }
         };
         populate(T);
         s.ok = true;
@@ -822,6 +955,9 @@ void main() {
                 roll: clamp((to.x - from.x) * -.02 + (to.yaw - from.yaw) * .35, -.08, .08),
                 punch: Math.min(8, span * .4)
             };
+        },
+        shelter(x, y, w, h) {
+            s.quiet = [(x + w / 2) / window.innerWidth, 1 - (y + h / 2) / window.innerHeight, w / 2 / window.innerWidth, h / 2 / window.innerHeight];
         },
         point(x, y) {
             s.mx = x;

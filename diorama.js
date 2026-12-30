@@ -5,6 +5,7 @@ const Diorama = (() => {
     const INK = '#333333';
     const WHITE = '#fffdf8';
     const ORANGE = '#f8a51c';
+    const CAMO = { base: '#8d9862', dark: '#5f6b42', pale: '#b6bd8b', earth: '#94784f', seam: '#6f7a4b', belt: '#4b4a39' };
     const BRICK = '#ffcd3c';
     const LIGHT = [-.6, .85, .42];
     const CREW = [[-8.6, 3], [-4, 3]];
@@ -376,33 +377,72 @@ const Diorama = (() => {
         return group;
     }
 
-    function robot(tool) {
+    const patch = ([x, y, wide, high, seed]) => Array.from({ length: 18 }, (unused, i) => {
+        const a = i / 18 * Math.PI * 2;
+        const r = 1 + Math.sin(a * 2 + seed) * .24 + Math.sin(a * 3 + seed * 2) * .17;
+        return [x + Math.cos(a) * wide * r, y + Math.sin(a) * high * r];
+    });
+    const print = (list, z, turn) => list.map(([tone, ...spot]) => part(outline(patch(spot), .05).translate(0, 0, z).rotateY(turn), tone, 0));
+
+    function cap() {
+        const crown = [[CAMO.dark, -.6, 4.74, .27, .11, 2], [CAMO.earth, .15, 4.86, .3, .1, 4], [CAMO.pale, .72, 4.72, .2, .1, 1]];
+        return [
+            part(brick(2.4, .7, 1.8, .24, .12).translate(0, 4.72, 0), CAMO.base, .075),
+            ...print(crown, .9, 0),
+            part(cube(2.42, .13, 1.82).translate(0, 4.45, 0), CAMO.seam, 0),
+            part(brick(2.1, .95, .13, .4, .03).rotateX(Math.PI / 2 + .2).translate(0, 4.34, 1.2), CAMO.base, .06)
+        ];
+    }
+
+    function fatigues() {
+        const face = [[CAMO.dark, -.62, 2.3, .34, .2, 1], [CAMO.earth, .66, 1.42, .36, .2, 3], [CAMO.pale, .5, 2.36, .3, .15, 5], [CAMO.dark, -.12, 1.3, .3, .17, 2], [CAMO.pale, -.86, 1.4, .2, .17, 4]];
+        const flank = [[CAMO.dark, -.26, 2, .28, .2, 2], [CAMO.earth, .3, 1.5, .27, .19, 6], [CAMO.pale, -.3, 1.3, .2, .13, 1]];
+        return [
+            part(brick(2.62, 2.34, 1.75, .5).translate(0, 1.6, 0), CAMO.base, .085),
+            ...print(face, .875, 0), ...print(face, .875, Math.PI),
+            ...print(flank, 1.31, Math.PI / 2), ...print(flank, 1.31, -Math.PI / 2),
+            part(cube(.07, 1.3, .04).translate(0, 1.84, .9), CAMO.seam, 0),
+            ...[-1, 1].flatMap(side => [
+                part(outline([[side * .06, 2.62], [side * .72, 2.7], [side * .46, 2.26]], .1, .02).translate(0, 0, .9), CAMO.base, .04),
+                part(brick(.66, .5, .1, .09, .02).translate(side * .66, 1.72, .9), CAMO.base, .035),
+                part(cube(.66, .15, .13).translate(side * .66, 1.95, .9), CAMO.seam, 0)
+            ]),
+            part(brick(2.7, .32, 1.84, .1, .06).translate(0, .98, 0), CAMO.belt, .04),
+            part(brick(.46, .36, .1, .07, .02).translate(0, .98, .95), '#d9b45a', .035)
+        ];
+    }
+
+    function robot(tool, enlisted) {
         const T = s.T;
         const group = new T.Group();
         const inner = new T.Group();
         const eyes = [-1, 1].map(side => part(ball(.17, 9).scale(1, 1, .5).translate(side * .43, 3.85, .87), INK, 0));
         inner.add(solid([
             part(brick(2.3, 1.75, 1.7, .55), '#ffffff', .085),
-            part(ball(.2, 10).translate(0, 1.42, 0), ORANGE, .06),
-            part(rod(.05, .05, .5, 6).translate(0, 1.05, 0), INK, .02)
-        ].map(item => ({ ...item, g: item.g.translate(0, 3.78, 0) })).concat(eyes, [
+            part(ball(.2, 10).translate(0, enlisted ? 1.76 : 1.42, 0), ORANGE, .06),
+            part(rod(.05, .05, .5, 6).translate(0, enlisted ? 1.4 : 1.05, 0), INK, .02)
+        ].map(item => ({ ...item, g: item.g.translate(0, 3.78, 0) })).concat(eyes, enlisted ? fatigues() : [
             part(brick(2.62, 2.34, 1.75, .5).translate(0, 1.6, 0), '#ffffff', .085),
-            part(heart(.46, .2, .04).translate(0, 1.62, .9), '#d95f4b', 0),
-            part(brick(.76, .5, 1.05, .2, .08).translate(-.64, .26, .12), '#55514b', .05),
-            part(brick(.76, .5, 1.05, .2, .08).translate(.64, .26, .12), '#55514b', .05)
-        ])));
+            part(heart(.46, .2, .04).translate(0, 1.62, .9), '#d95f4b', 0)
+        ], [-1, 1].map(side => part(brick(.76, .5, 1.05, .2, .08).translate(side * .64, .26, .12), enlisted ? '#3b372f' : '#55514b', .05)))));
         const grin = outline(Array.from({ length: 11 }, (unused, i) => [Math.cos(Math.PI + i / 10 * Math.PI) * .34, Math.sin(Math.PI + i / 10 * Math.PI) * .32]), .12).translate(0, 3.5, .86);
         group.grin = new T.Mesh(grin, new T.MeshBasicMaterial({ color: ORANGE }));
         group.line = new T.Mesh(new T.BoxGeometry(.52, .11, .1).translate(0, 3.38, .86), s.kit.flat);
         group.arms = [-1, 1].map(side => {
             const arm = new T.Group();
-            const parts = [part(rod(.17, .17, 1.4, 9).translate(0, -.7, 0), '#55514b', .04), part(ball(.31, 11).translate(0, -1.5, 0), ORANGE, .06)];
-            if (tool && side > 0) parts.push(part(between([0, -1.5, -.5], [0, -1.5, 1.5], .11), '#a5835a', .05), part(brick(.55, 1.15, .6, .12, .06).translate(0, -1.5, 1.6), '#55514b', .05));
+            const parts = [part(rod(enlisted ? .24 : .17, enlisted ? .24 : .17, 1.4, 9).translate(0, -.7, 0), enlisted ? CAMO.base : '#55514b', .04), part(ball(.31, 11).translate(0, -1.5, 0), ORANGE, .06)];
+            if (enlisted) parts.push(part(rod(.27, .27, .2, 9).translate(0, -1.2, 0), CAMO.seam, 0), part(ball(.2, 8).scale(1.3, 1.2, 1.3).translate(0, -.5, 0), CAMO.dark, 0));
             arm.add(solid(parts));
+            if (tool && side > 0) {
+                group.hammer = solid([part(between([0, 0, -.5], [0, 0, 1.5], .11), '#a5835a', .05), part(brick(.55, 1.15, .6, .12, .06).translate(0, 0, 1.6), '#55514b', .05)]);
+                group.hammer.position.y = -1.5;
+                arm.add(group.hammer);
+            }
             arm.position.set(side * 1.42, 2.3, 0);
             inner.add(arm);
             return arm;
         });
+        if (enlisted) inner.add(solid(cap(), false));
         group.jets = solid([-1, 1].map(side => part(place(new T.ConeGeometry(.3, 1.3, 9), side * .64, -.55, .1, Math.PI), '#fbc36b', .04)), false);
         inner.add(group.grin, group.line, group.jets);
         group.add(inner);
@@ -583,7 +623,9 @@ const Diorama = (() => {
             dark: new T.MeshBasicMaterial({ color: '#433e38' }),
             room: new T.MeshBasicMaterial({ color: '#5b5146', side: T.BackSide }),
             glass: new T.MeshBasicMaterial({ color: '#6e6a63' }),
-            rope: new T.MeshBasicMaterial({ color: '#8a6f4d' })
+            rope: new T.MeshBasicMaterial({ color: '#8a6f4d' }),
+            upright: new T.Quaternion(),
+            raised: new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, 0, Math.PI / 2))
         };
         s.scene = new T.Scene();
         s.camera = new T.PerspectiveCamera(40, 1.6, 4, 160);
@@ -639,14 +681,14 @@ const Diorama = (() => {
         };
     }
 
-    const TOOLS = { T: () => s.T, kit: () => s.kit, LIGHT, part, place, solid, join, cube, ball, rod, outline, brick, between, robot, swarm, blot, clamp, mix, ramp, soft, out, back, wx, wy };
+    const TOOLS = { T: () => s.T, kit: () => s.kit, spot, LIGHT, part, place, solid, join, cube, ball, rod, outline, brick, between, robot, swarm, blot, clamp, mix, ramp, soft, out, back, wx, wy };
 
     const BUILD = [
         ground,
         keep('home', firstHome),
         keep('next', secondHome),
         keep('truck', truck),
-        keep('crew', () => [robot(), robot(), robot(true)]),
+        keep('crew', () => [robot(false, true), robot(false, true), robot(true, true)]),
         props
     ];
 
@@ -702,9 +744,11 @@ const Diorama = (() => {
             k.roof.position.set(0, -hand.rope, 0);
             s.drop = { x: k.sling.position.x + Math.sin(k.sling.rotation.z) * hand.rope, y: k.sling.position.y - Math.cos(k.sling.rotation.z) * hand.rope };
             const up = new T.Vector3(0, 1, 0);
+            const back = new T.Vector3(0, 0, 1);
             k.ropes.forEach((rope, i) => {
                 const side = i % 2 ? 1 : -1;
-                const from = new T.Vector3(side * 2.8 * hand.size, 0, 0);
+                const end = grip && grip.ends[i % 2];
+                const from = end ? new T.Vector3(wx(end.x), wy(end.y), 0).sub(k.sling.position).applyAxisAngle(back, -k.sling.rotation.z) : new T.Vector3(side * 2.8 * hand.size, 0, 0);
                 const to = new T.Vector3(side * 3.1, 1.75, i < 2 ? 1.9 : -1.9).applyAxisAngle(up, turn).add(k.roof.position);
                 const dir = to.clone().sub(from);
                 rope.position.copy(from).addScaledVector(dir, .5);
@@ -786,6 +830,8 @@ const Diorama = (() => {
         bot.arms[0].rotation.set(-.5 * work, 0, mix(-.9, -.35, e));
         bot.arms[1].rotation.set(mix(-.3, -.75 - swing * 1.15, work), 0, mix(.9, .12, e));
         if (joy) cheer(bot, .45, joy);
+        bot.hammer.quaternion.identity();
+        if (joy) bot.hammer.quaternion.slerp(s.kit.upright.setFromEuler(bot.arms[1].rotation).invert().multiply(s.kit.raised), joy);
         mood(bot, work > 0 || joy > .3 || u < 1, u > 0 && u < 1);
         k.next.patches.forEach((patch, i) => {
             const at = [14, 17, 20][i];
@@ -950,6 +996,44 @@ const Diorama = (() => {
         }
     }
 
+    function spot(point) {
+        s.camera.updateMatrixWorld();
+        point.project(s.camera);
+        return [
+            (SPAN.left + (point.x + 1) / 2 * (SPAN.right - SPAN.left)) / 480 * s.art.offsetWidth,
+            (SPAN.top + (1 - point.y) / 2 * (SPAN.bottom - SPAN.top)) / 300 * s.art.offsetHeight
+        ];
+    }
+
+    function lift(set) {
+        const item = set.front && !s.calm ? set.front() : null;
+        s.front.hidden = !item;
+        if (!item) return;
+        const { camera, canvas, front, renderer } = s;
+        camera.layers.set(1);
+        renderer.render(set.scene(), camera);
+        camera.layers.set(0);
+        const at = item.getWorldPosition(new s.T.Vector3()).project(camera);
+        const half = Math.ceil(canvas.width / (SPAN.right - SPAN.left) * 42);
+        const x = Math.round((at.x + 1) / 2 * canvas.width) - half;
+        const y = Math.round((1 - at.y) / 2 * canvas.height) - half;
+        const box = canvas.getBoundingClientRect();
+        const scale = box.width / canvas.width;
+        if (front.width !== half * 2) front.width = front.height = half * 2;
+        Object.assign(front.style, { width: `${half * 2 * scale}px`, height: `${half * 2 * scale}px`, transform: `translate(${box.left + x * scale}px, ${box.top + y * scale}px)` });
+        const pen = front.getContext('2d');
+        pen.clearRect(0, 0, half * 2, half * 2);
+        pen.drawImage(canvas, x, y, half * 2, half * 2, 0, 0, half * 2, half * 2);
+    }
+
+    function clutch(set, t) {
+        const hold = set.grasp && s.touch && !s.calm ? set.grasp(t) : null;
+        if (!hold) return;
+        const box = s.canvas.getBoundingClientRect();
+        const { x, y } = hold.point.project(s.camera);
+        s.touch([box.left + (x + 1) / 2 * box.width, box.top + (1 - y) / 2 * box.height], hold.weight);
+    }
+
     function lens() {
         const near = 4;
         const k = near / DIST;
@@ -988,7 +1072,9 @@ const Diorama = (() => {
         if (set) {
             lens();
             set.draw(t, s.clock, s.grip);
+            lift(set);
             s.renderer.render(set.scene(), s.camera);
+            clutch(set, t);
             return;
         }
         driveTruck(t);
@@ -1061,6 +1147,7 @@ const Diorama = (() => {
         if (!s.art) return;
         s.art.classList.remove('is-solid');
         s.canvas.remove();
+        s.front.hidden = true;
         if (s.light) s.light.removeAttribute('style');
         s.art = null;
         s.light = null;
@@ -1085,6 +1172,10 @@ const Diorama = (() => {
             try {
                 s.canvas = document.createElement('canvas');
                 s.canvas.className = 'art__solid';
+                s.front = document.createElement('canvas');
+                s.front.className = 'front';
+                s.front.hidden = true;
+                document.body.append(s.front);
                 Object.assign(s.canvas.style, {
                     left: `${SPAN.left / 4.8}%`,
                     top: `${SPAN.top / 3}%`,
@@ -1129,6 +1220,7 @@ const Diorama = (() => {
             cancelAnimationFrame(s.run);
             s.run = 0;
             s.grip = null;
+            if (s.front) s.front.hidden = true;
         },
         release,
         phase(art, value) {
@@ -1138,6 +1230,7 @@ const Diorama = (() => {
             s.dirty = true;
         },
         tow(grip) { s.grip = grip; },
+        hands(touch) { s.touch = touch; },
         point(x, y) {
             s.mx = x;
             s.my = y;

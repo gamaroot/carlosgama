@@ -47,13 +47,17 @@ const Globe = (() => {
     }
 
     function place(grow) {
+        const middle = s.box.getBoundingClientRect();
+        const room = Math.min(middle.left + middle.right, window.innerWidth * 2 - middle.left - middle.right) / 2 - 8;
         let best = null;
         let most = -9;
         s.words.forEach(word => {
             const at = turn(word.x, word.y, word.z);
             const near = clamp((at.z + .35) / 1.1, 0, 1);
             const { style } = word.el;
-            style.transform = `translate(-50%, -50%) translate3d(${(at.x * s.r * grow).toFixed(1)}px, ${(-at.y * s.r * grow).toFixed(1)}px, 0) scale(${(at.zoom * (.55 + grow * .45)).toFixed(3)})`;
+            const size = at.zoom * (.55 + grow * .45);
+            const edge = Math.max(0, room - word.el.offsetWidth * size / 2);
+            style.transform = `translate(-50%, -50%) translate3d(${clamp(at.x * s.r * grow, -edge, edge).toFixed(1)}px, ${(-at.y * s.r * grow).toFixed(1)}px, 0) scale(${size.toFixed(3)})`;
             style.opacity = ((.07 + near * near * .93) * grow).toFixed(3);
             style.zIndex = Math.round(at.z * 50) + 60;
             word.near = at.z;

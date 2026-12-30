@@ -119,17 +119,17 @@ const TRANSLATIONS = {
 
     'journey.1.role': 'Mobile App Developer',
     'journey.1.where': 'Gazeus Games &middot; Rio de Janeiro, Brazil',
-    'journey.1.text': "Started the Unity rewrite of Buraco Jogatina, Brazil's most popular classic card game. It became the company's top-grossing app. Top contributor across 35 releases.",
+    'journey.1.text': "Started the Unity rewrite of Buraco Jogatina, Brazil's most popular classic card game. It became the company's top-grossing app.",
     'journey.1.bullets': `
       <li>SmartFoxServer multiplayer: matchmaking, Play With Friends, reconnection, spectator lobby.</li>
       <li>VIP subscriptions, ad mediation and Remote Config A/B tests.</li>
-      <li>Built AutoBuilder, moved builds from Bitrise to GitLab CI and fastlane, and led Canasta Turbo from its first commit.</li>`,
+      <li>Built AutoBuilder and moved builds from Bitrise to GitLab CI and fastlane.</li>`,
 
     'journey.2.role': 'Early years',
     'journey.2.where': 'Rio de Janeiro, Brazil',
     'journey.2.bullets': `
       <li><b>2015</b> Brazilian Navy<span class="more">: ESB software in Java with Karaf and ServiceMix.</span></li>
-      <li><b>2012</b> Oktagon Games<span class="more">: an online multiplayer Unity app and a match-3 on NgCore.</span></li>
+      <li><b>2012</b> Oktagon Games<span class="more">: an online multiplayer Unity/C# app and a match-3 in JavaScript.</span></li>
       <li><b>2012</b> True Systems<span class="more">: a Windows Phone app migrated to Android.</span></li>
       <li><b>2011</b> Declink<span class="more">: Rio's traffic-infraction system, from Palm OS to Android.</span></li>
       <li><b>2010</b> Stefanini<span class="more">: desktop prototypes in .NET C#.</span></li>`,
@@ -294,17 +294,17 @@ const TRANSLATIONS = {
 
     'journey.1.role': "Développeur d'Applications Mobiles",
     'journey.1.where': 'Gazeus Games &middot; Rio de Janeiro, Brésil',
-    'journey.1.text': 'Lancement de la réécriture Unity de Buraco Jogatina, le jeu de cartes classique le plus populaire du Brésil. C\'est devenu l\'appli la plus lucrative de l\'entreprise. Principal contributeur sur 35 versions.',
+    'journey.1.text': 'Lancement de la réécriture Unity de Buraco Jogatina, le jeu de cartes classique le plus populaire du Brésil. C\'est devenu l\'appli la plus lucrative de l\'entreprise.',
     'journey.1.bullets': `
       <li>Multijoueur sur SmartFoxServer : matchmaking, jeu entre amis, reconnexion, lobby avec mode spectateur.</li>
       <li>Abonnements VIP, médiation publicitaire et tests A/B Remote Config.</li>
-      <li>Création d'AutoBuilder, migration des builds de Bitrise vers GitLab CI et fastlane, et développement principal de Canasta Turbo dès son premier commit.</li>`,
+      <li>Création d'AutoBuilder et migration des builds de Bitrise vers GitLab CI et fastlane.</li>`,
 
     'journey.2.role': 'Les débuts',
     'journey.2.where': 'Rio de Janeiro, Brésil',
     'journey.2.bullets': `
       <li><b>2015</b> Marine brésilienne<span class="more"> : logiciel ESB en Java avec Karaf et ServiceMix.</span></li>
-      <li><b>2012</b> Oktagon Games<span class="more"> : une appli Unity multijoueur en ligne et un match-3 sur NgCore.</span></li>
+      <li><b>2012</b> Oktagon Games<span class="more"> : une appli Unity/C# multijoueur en ligne et un match-3 en JavaScript.</span></li>
       <li><b>2012</b> True Systems<span class="more"> : migration d'une application Windows Phone vers Android.</span></li>
       <li><b>2011</b> Declink<span class="more"> : le système des infractions routières de Rio, de Palm OS vers Android.</span></li>
       <li><b>2010</b> Stefanini<span class="more"> : prototypes d'applications de bureau en .NET C#.</span></li>`,

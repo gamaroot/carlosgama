@@ -2,6 +2,7 @@ const Guide = (() => {
     const ARM = 17;
     const REACH = ARM * 2;
     const SHOULDER = { l: [-37, 8], r: [37, 8] };
+    const HOLD = [47, 38];
     const COLS = 6;
     const ROWS = 4;
     const STILL = [0b101010, 0b010101, 0b101010, 0b010101];
@@ -18,7 +19,7 @@ const Guide = (() => {
         gaze: { l: [-46, 42], r: [46, 42], tilt: 3, smile: .1, look: [1.2, -.7] },
         hoist: { l: [-38, -49], r: [38, -49], tilt: 0, smile: .55, look: [0, -.5], reach: 1.68 },
         strain: { l: [-38, -59], r: [38, -39], tilt: 7, smile: 0, look: [0, -.9], reach: 1.98 },
-        tug: { l: [-52, 34], r: [67, 22], tilt: -3, smile: .5, look: [1.1, .6] },
+        turn: { l: [-46, 42], r: [47, 38], tilt: 2, smile: .45, look: [.8, .8] },
         type: { l: [-15, 37], r: [15, 37], tilt: 3, smile: 0, look: [0, 1] },
         think: { l: [-14, 37], r: [16, -4], tilt: 8, smile: 0, look: [-.7, -.8] },
         note: { l: [-25, 3], r: [14, 32], tilt: 0, smile: .5, look: [-1, 0], pad: 1 }
@@ -40,6 +41,9 @@ const Guide = (() => {
     const s = {
         el: null,
         p: {},
+        body: null,
+        lead: null,
+        home: { x: 0, y: 0 },
         scale: 1,
         calm: false,
         x: 0,
@@ -73,6 +77,7 @@ const Guide = (() => {
         zoomTo: 1,
         cap: spring(),
         capped: false,
+        beret: spring(),
         since: 0,
         blink: 0,
         nextBlink: 2,
@@ -109,6 +114,12 @@ const Guide = (() => {
 <ellipse class="rig__eye" data-p="eyeL" cx="-10" cy="-33" rx="4.600" ry="4.600"/>
 <ellipse class="rig__eye" data-p="eyeR" cx="10" cy="-33" rx="4.600" ry="4.600"/>
 <path class="rig__mouth" data-p="mouth" d="M-6-19H6"/>
+</g>
+<g data-p="beret" opacity="0">
+<path class="rig__stem" d="M5-69c-.3-3.200.5-5.600 2.600-7.200"/>
+<path class="rig__beret" d="M-26-45.500C-39-49-38.500-61-22-66.500-7-71.500 15-72 30-66 46-59.500 47-46.500 31-43.500 13-48-9-49-26-45.500z"/>
+<path class="rig__shine" d="M-25-58.500C-15-64-2-66 11-65"/>
+<path class="rig__band" d="M-27-46.200C-10-50.500 13-49.800 30.500-43.800"/>
 </g>
 <g data-p="cap" opacity="0">
 <path class="rig__cap" d="M-21-60v11.500c11 6.500 31 6.500 42 0V-60z"/>
@@ -309,8 +320,8 @@ const Guide = (() => {
             const f = s.fly;
             f.t = Math.min(1, f.t + real * 1000 / f.dur);
             const e = ease(f.t);
-            s.x = f.x0 + (f.x1 - f.x0) * (f.round ? (1 - Math.cos(Math.PI * e)) / 2 : e);
-            s.y = f.y0 + (f.y1 - f.y0) * e - Math.sin(Math.PI * e) * f.lift;
+            s.home.x = f.x0 + (f.x1 - f.x0) * (f.round ? (1 - Math.cos(Math.PI * e)) / 2 : e);
+            s.home.y = f.y0 + (f.y1 - f.y0) * e - Math.sin(Math.PI * e) * f.lift;
             if (f.t === 1) {
                 s.fly = null;
                 s.squash.v += 2.4;
@@ -318,6 +329,8 @@ const Guide = (() => {
             }
         }
 
+        follow(s.lead);
+        s.lead = null;
         s.zoom = s.calm ? s.zoomTo : s.zoom + (s.zoomTo - s.zoom) * Math.min(1, real * 6);
         const size = s.scale * s.zoom;
         const k = 1 / size;
@@ -345,6 +358,11 @@ const Guide = (() => {
         const grip = clamp(step(s.grip, goal.pose.grip || 0, 110, 15, dt), 0, 1);
         for (let left = Math.min(real, .2); left > 0; left -= .02) step(s.cap, s.capped ? 1 : 0, s.capped ? 95 : 260, s.capped ? 12 : 26, Math.min(left, .02));
         const cap = clamp(s.cap.x, 0, 1.06);
+        const chic = document.documentElement.lang === 'fr' && !s.capped && cap < .25;
+        if (!s.dressed) s.beret.x = chic ? 1 : 0;
+        s.dressed = true;
+        for (let left = Math.min(real, .2); left > 0; left -= .02) step(s.beret, chic ? 1 : 0, chic ? 110 : 260, chic ? 11 : 26, Math.min(left, .02));
+        const beret = clamp(s.beret.x, 0, 1.08);
         const reach = clamp(step(s.reach, goal.pose.reach || 1, 170, 20, dt), 1, 2);
 
         let lookX = goal.look[0];
@@ -385,12 +403,15 @@ const Guide = (() => {
         p.glow.setAttribute('r', n(9.5 + pulse * 2.2));
         p.glow.setAttribute('opacity', n(.2 + pulse * .1));
 
-        const bare = n((1 - clamp(cap * 3 - 1.6, 0, 1)) * (1 - clamp((reach - 1) * 2, 0, 1)));
+        const press = clamp((reach - 1) * 2, 0, 1);
+        const bare = n((1 - clamp(Math.max(cap, beret) * 3 - 1.6, 0, 1)) * (1 - press));
         p.stalk.setAttribute('opacity', bare);
         p.bulb.setAttribute('opacity', bare);
         if (bare < 1) p.glow.setAttribute('opacity', 0);
         p.cap.setAttribute('opacity', n(clamp(s.capped ? cap * 2.4 - .2 : cap * 2.5 - 1.5, 0, 1)));
         p.cap.setAttribute('transform', `translate(0 ${n((cap - 1) * 74)}) rotate(${n((1 - cap) * 22 - 3)} 0 -56)`);
+        p.beret.setAttribute('opacity', n(clamp(chic ? beret * 2.4 - .2 : beret * 2.5 - 1.5, 0, 1)));
+        p.beret.setAttribute('transform', `translate(0 ${n(s.capped ? 0 : (beret - 1) * 62)}) rotate(${n((1 - beret) * -20 + clamp(ant * .12, -5, 5))} 0 -46) translate(0 -46) scale(${n(1 + press * .05)} ${n((1 - press * .55) * (1 - Math.max(0, beret - 1) * 2))}) translate(0 46)`);
         const hang = clamp(ant * .5, -26, 26) * Math.PI / 180;
         p.tassel.setAttribute('d', `M0 -62L30 -57L${n(30 + Math.sin(hang) * 21)} ${n(-57 + Math.cos(hang) * 21)}`);
 
@@ -430,11 +451,41 @@ const Guide = (() => {
         display(t, dt, speed);
 
         const lean = bank * Math.PI / 180;
-        const hu = (hl[0] + hr[0]) / 2 * (1 + squash * .8) * turn;
-        const hv = 53 + ((hl[1] + hr[1]) / 2 - 7.6 - 53) * (1 - squash);
-        const hands = { x: (sway + hu * Math.cos(lean) - hv * Math.sin(lean)) * size, y: (lift + hu * Math.sin(lean) + hv * Math.cos(lean)) * size };
-        s.el.style.transform = `translate3d(${n(s.x)}px, ${n(s.y)}px, 0)${s.zoom < .999 ? ` scale(${s.zoom.toFixed(4)})` : ''}`;
+        const seen = (x, y) => {
+            const hu = x * (1 + squash * .8) * turn;
+            const hv = 53 + (y - 53) * (1 - squash);
+            return { x: (sway + hu * Math.cos(lean) - hv * Math.sin(lean)) * size, y: (lift + hu * Math.sin(lean) + hv * Math.cos(lean)) * size };
+        };
+        const hands = { ...seen((hl[0] + hr[0]) / 2, (hl[1] + hr[1]) / 2 - 7.6), ends: [seen(...hl), seen(...hr)] };
+        place();
+        s.body = { sway, lift, lean, wide: (1 + squash * .8) * turn, high: 1 - squash, size };
         s.frames.forEach(cb => cb(s.x, s.y, lift * size, hands));
+    }
+
+    function touch([px, py], weight) {
+        const { sway, lift, lean, wide, high, size } = s.body;
+        const cos = Math.cos(lean);
+        const sin = Math.sin(lean);
+        const a = HOLD[0] * wide;
+        const b = 53 + (HOLD[1] - 53) * high;
+        s.lead = { x: px - (sway + a * cos - b * sin) * size, y: py - (lift + a * sin + b * cos) * size, weight };
+        follow(s.lead);
+        const hx = s.rx.x + (HOLD[0] - s.rx.x) * weight;
+        const hy = s.ry.x + (HOLD[1] - s.ry.x) * weight;
+        arm('r', hx, hy, s.p.armR, s.p.handR, 1);
+        Object.assign(s.rx, { x: hx, v: 0 });
+        Object.assign(s.ry, { x: hy, v: 0 });
+        place();
+    }
+
+    function follow(lead) {
+        const weight = lead ? lead.weight : 0;
+        s.x = s.home.x + (weight ? (lead.x - s.home.x) * weight : 0);
+        s.y = s.home.y + (weight ? (lead.y - s.home.y) * weight : 0);
+    }
+
+    function place() {
+        s.el.style.transform = `translate3d(${n(s.x)}px, ${n(s.y)}px, 0)${s.zoom < .999 ? ` scale(${s.zoom.toFixed(4)})` : ''}`;
     }
 
     function snap(x, y) {
@@ -443,8 +494,8 @@ const Guide = (() => {
             s.fly = null;
             f.done();
         }
-        s.x = s.px = x;
-        s.y = s.py = y;
+        s.x = s.px = s.home.x = x;
+        s.y = s.py = s.home.y = y;
         s.vx = s.vy = 0;
     }
 
@@ -460,6 +511,7 @@ const Guide = (() => {
             return Promise.resolve();
         }
         return new Promise(done => {
+            Object.assign(s.home, { x: s.x, y: s.y });
             s.fly = {
                 x0: s.x,
                 y0: s.y,
@@ -498,6 +550,7 @@ const Guide = (() => {
         },
         calm(on) { s.calm = on; },
         show(icon) { s.icon = icon; },
+        touch,
         hold(markup) { s.p.prop.innerHTML = markup; },
         cap(on) { s.capped = on; },
         spin() { if (!s.calm) s.flip = 0; },
