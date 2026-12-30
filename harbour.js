@@ -66,7 +66,7 @@ void main() {
     } else {
         c = uKind < 2.5 ? vec3(0.976, 0.958, 0.922) : vec3(0.79, 0.71, 0.585);
     }
-    float far = smoothstep(22.0, 68.0, vFar);
+    float far = mist(vFar);
     if (uKind < 1.5) c *= mix(vec3(1.0), vec3(0.42, 0.78, 1.12), uLamp * 0.8);
     c = c * uTint + glint * vec3(0.2, 0.24, 0.32) * uLamp;
     gl_FragColor = vec4(mix(c, air(), max(far, veil())), 1.0);
@@ -195,9 +195,9 @@ void main() {
         );
         return [
             { geo: fuse(T, beach), tone: 'shell', edge: .016 },
-            { geo: fuse(T, land), tone: 'stone', edge: .014 },
+            { geo: fuse(T, land), tone: 'lawn', edge: .014 },
             { geo: fuse(T, strip), tone: 'shell', edge: .004 },
-            { geo: fuse(T, woods), tone: 'amber', edge: .009 },
+            { geo: fuse(T, woods), tone: 'leaf', edge: .009, cast: .14 },
             { geo: fuse(T, walls), tone: 'shell', edge: .012 },
             { geo: fuse(T, roofs), tone: 'gold', edge: .01 }
         ];

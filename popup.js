@@ -193,11 +193,9 @@ const Popup = (() => {
         const edge = x => -1.5 + Math.sin(x * .55 + .6) * .28;
         const xs = Array.from({ length: 25 }, (unused, i) => way * i / 24 * 15.6);
         shape(c, [[0, -6.9], [way * 15.6, -6.9], [way * 15.6, 6.9], [0, 6.9]], '#cfe6b6');
-        shape(c, [[0, -6.9], [way * 15.6, -6.9], [way * 15.6, -3.4], [0, -3.4]], '#eadfc8');
-        shape(c, [[0, -4], [way * 15.6, -4]].concat(xs.slice().reverse().map(x => [x, edge(x)])), '#9fd3ea');
+        shape(c, [[0, -6.9], [way * 15.6, -6.9], [way * 15.6, -2.2], [0, -2.2]], '#eadfc8');
+        shape(c, [[0, -2.3], [way * 15.6, -2.3]].concat(xs.slice().reverse().map(x => [x, edge(x)])), '#9fd3ea');
         wire(c, xs.map(x => [x, edge(x)]), '#fffdf6', .16);
-        wire(c, [[0, -4], [way * 15.6, -4]], '#c9b893', .1);
-        for (let i = 0; i < 9; i++) wire(c, [[way * (1 + i * 1.65), -2.7 + i % 3 * .4], [way * (1.9 + i * 1.65), -2.7 + i % 3 * .4]], '#d6eef7', .1);
         for (let i = 0; i < 16; i++) wire(c, [[way * (1 + i * .93), 5.9 + (i * 7 % 5) * .16], [way * (1 + i * .93) + .12, 5.6 + (i * 7 % 5) * .16]], '#a6c98a', .1);
         if (way > 0) return;
         const { x, z, w, d } = FLAP;
@@ -628,7 +626,7 @@ const Popup = (() => {
                 const x = way * span * (1 - i / 60);
                 return [x, .62 + Math.sin(x * 2) * .13];
             });
-            return card([[0, 0], [way * span, 0]].concat(rim), '#8fcbe6', { rim: .12 });
+            return card([[0, 0], [way * span, 0]].concat(rim), '#8fcbe6', { rim: .12, ink: 0 });
         };
         panorama(-1.55, 97, 2, wing(1), wing(-1));
     }
@@ -747,6 +745,8 @@ const Popup = (() => {
         s.halo = new T.Mesh(halo, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }));
         s.halo.position.set(SPINE, PAGE - HALF - .02, .6);
         [fill, key].forEach(lamp => lamp.layers.enable(1));
+        s.lib.dim(floor.material);
+        s.lib.dim(s.halo.material);
         s.scene.add(fill, key, floor, s.halo);
     }
 
@@ -844,9 +844,10 @@ const Popup = (() => {
         const e = two >= 1 ? 1 : soft(ramp(v - i, .1, .9));
         const joy = two >= 1 ? soft(ramp(t, CUE.two[1], CUE.two[1] + .6)) : 0;
         hero.position.set(mix(path[i][0], path[i + 1][0], e), mix(path[i][1], path[i + 1][1], e) + Math.sin(e * Math.PI) * .8, .1);
-        hero.inner.position.y = Math.abs(Math.sin(clock * 3.7)) * .8 * joy;
+        const leap = Math.sin(clock * 3.7);
+        hero.inner.position.y = Math.abs(leap) * .8 * joy;
         hero.rotation.y = mix(.7, 0, joy);
-        hero.arms.forEach((arm, n) => arm.rotation.set(0, 0, (n ? 1 : -1) * mix(e > 0 && e < 1 ? 1.3 : .3, 2.5 + Math.sin(clock * 9) * .2, joy)));
+        hero.arms.forEach((arm, n) => arm.rotation.set(0, 0, (n ? 1 : -1) * mix(.3 + soft(ramp(v, 0, 1)) * .8 + Math.sin(e * Math.PI) * .5, 1.5 + leap * leap * 1.2, joy)));
         hero.grin.visible = true;
         hero.line.visible = false;
         hero.jets.visible = false;

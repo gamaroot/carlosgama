@@ -6,6 +6,23 @@ const Guide = (() => {
     const COLS = 6;
     const ROWS = 4;
     const STILL = [0b101010, 0b010101, 0b101010, 0b010101];
+    const RIBS = Array.from({ length: 19 }, (unused, i) => {
+        const x = -27 + i * 3;
+        const y = -44.8 - (1 - x * x / 841) * 3.6;
+        return `M${x} ${y.toFixed(1)}l${(x * .012).toFixed(2)}-4.600`;
+    }).join('');
+    const WOOL = [0, 1].map(side => Array.from({ length: 170 }, (unused, i) => {
+        const pick = n => {
+            const v = Math.sin((i + side * 97) * 12.9898 + n * 78.233) * 43758.5453;
+            return v - Math.floor(v);
+        };
+        const turn = pick(1) * Math.PI * 2;
+        const far = Math.sqrt(pick(2)) * .93;
+        const lean = pick(3) * Math.PI;
+        const x = 5 + Math.cos(turn) * far * 38;
+        const y = -61.5 + Math.sin(turn) * far * 9.6 + Math.max(0, x - 24) * .3;
+        return `M${x.toFixed(1)} ${y.toFixed(1)}l${(Math.cos(lean) * 1.1).toFixed(2)} ${(Math.sin(lean) * .8).toFixed(2)}`;
+    }).join(''));
     const BITS = Array.from({ length: COLS * ROWS }, (_, i) => `<rect class="rig__bit" x="${-23 + i % COLS * 8}" y="${11 + Math.floor(i / COLS) * 8}" width="6" height="6" rx="1.5" opacity=".2"/>`).join('');
     const POSES = {
         idle: { l: [-46, 42], r: [46, 42], tilt: 0, smile: .2, look: [0, 0] },
@@ -78,6 +95,7 @@ const Guide = (() => {
         cap: spring(),
         capped: false,
         beret: spring(),
+        dandy: spring(),
         since: 0,
         blink: 0,
         nextBlink: 2,
@@ -95,7 +113,7 @@ const Guide = (() => {
 
     function build(body) {
         body.innerHTML = `<svg class="rig" viewBox="-128 -128 256 256" aria-hidden="true" focusable="false">
-<defs><linearGradient id="rigFlame" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d2"/><stop offset=".42" stop-color="#f8c06a"/><stop offset="1" stop-color="#f8a51c" stop-opacity="0"/></linearGradient></defs>
+<defs><radialGradient id="rigFelt" gradientUnits="userSpaceOnUse" cx="-8" cy="-70" r="58"><stop offset="0" stop-color="#4b5063"/><stop offset=".45" stop-color="#363a4b"/><stop offset="1" stop-color="#20232f"/></radialGradient><radialGradient id="rigNap"><stop offset="0" stop-color="#7a8096" stop-opacity=".42"/><stop offset="1" stop-color="#7a8096" stop-opacity="0"/></radialGradient><linearGradient id="rigFlame" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d2"/><stop offset=".42" stop-color="#f8c06a"/><stop offset="1" stop-color="#f8a51c" stop-opacity="0"/></linearGradient></defs>
 <g data-p="root">
 <g data-p="jetL"><path class="rig__flame" d="M-6.500 0C-6.500 13-3 20 0 27 3 20 6.500 13 6.500 0z"/></g>
 <g data-p="jetR"><path class="rig__flame" d="M-6.500 0C-6.500 13-3 20 0 27 3 20 6.500 13 6.500 0z"/></g>
@@ -114,12 +132,18 @@ const Guide = (() => {
 <ellipse class="rig__eye" data-p="eyeL" cx="-10" cy="-33" rx="4.600" ry="4.600"/>
 <ellipse class="rig__eye" data-p="eyeR" cx="10" cy="-33" rx="4.600" ry="4.600"/>
 <path class="rig__mouth" data-p="mouth" d="M-6-19H6"/>
+<g data-p="stache" opacity="0"><path class="rig__stache" d="M0-1.700C-2.200-4.200-6.200-3.900-8.800-1.300-10.600.500-12.900.300-14.200-3.400-15.200 1.600-12 4.300-8.200 3.900-4.600 3.500-1.700 2.400 0 .900 1.700 2.400 4.600 3.500 8.200 3.900 12 4.300 15.200 1.600 14.200-3.400 12.900.300 10.600.500 8.800-1.300 6.200-3.900 2.200-4.200 0-1.700z"/></g>
 </g>
 <g data-p="beret" opacity="0">
-<path class="rig__stem" d="M5-69c-.3-3.200.5-5.600 2.600-7.200"/>
-<path class="rig__beret" d="M-26-45.500C-39-49-38.500-61-22-66.500-7-71.500 15-72 30-66 46-59.500 47-46.500 31-43.500 13-48-9-49-26-45.500z"/>
-<path class="rig__shine" d="M-25-58.500C-15-64-2-66 11-65"/>
-<path class="rig__band" d="M-27-46.200C-10-50.500 13-49.800 30.500-43.800"/>
+<path class="rig__stem" d="M5.200-72C4.700-74.800 5.400-76.800 7.300-78.400"/>
+<path class="rig__band" d="M-29.500-51C-12-56.500 12-56.500 29.500-50.500L28.800-43.600C12-48.600-12-48.800-28.600-44.600z"/>
+<path class="rig__knit" d="${RIBS}"/>
+<path class="rig__felt" d="M-29-48.600C-38-50.500-41-57-34.500-62.800-27-69.400-10-73.800 6-73.400 25-72.900 44-66 49-56 52-49.200 47.500-42.400 40-42.600 34.500-42.800 31-46.600 27-49.200 12-54.600-12-54.200-29-48.600z"/>
+<ellipse class="rig__nap" cx="-9" cy="-65.500" rx="25" ry="7.500" transform="rotate(-9 -9 -65.500)"/>
+<path class="rig__fold" d="M-19-51.700C-20.500-55.200-20-58.600-17.600-61.400M-5-53.200C-6-56.400-5.400-59.800-3.400-62.600M10-52.900C10.400-56.400 12.200-59.600 15-61.800M23-50.400C24.800-53.600 27.600-56 31-57.200M9-70.600C22-68.400 36-62 41.500-53.500"/>
+<path class="rig__wool" d="${WOOL[0]}"/>
+<path class="rig__wool rig__wool--deep" d="${WOOL[1]}"/>
+<path class="rig__fuzz" d="M-29-48.600C-38-50.500-41-57-34.500-62.800-27-69.400-10-73.800 6-73.400 25-72.900 44-66 49-56 52-49.200 47.500-42.400 40-42.600 34.500-42.800 31-46.600 27-49.200 12-54.600-12-54.200-29-48.600z"/>
 </g>
 <g data-p="cap" opacity="0">
 <path class="rig__cap" d="M-21-60v11.500c11 6.500 31 6.500 42 0V-60z"/>
@@ -358,11 +382,17 @@ const Guide = (() => {
         const grip = clamp(step(s.grip, goal.pose.grip || 0, 110, 15, dt), 0, 1);
         for (let left = Math.min(real, .2); left > 0; left -= .02) step(s.cap, s.capped ? 1 : 0, s.capped ? 95 : 260, s.capped ? 12 : 26, Math.min(left, .02));
         const cap = clamp(s.cap.x, 0, 1.06);
-        const chic = document.documentElement.lang === 'fr' && !s.capped && cap < .25;
-        if (!s.dressed) s.beret.x = chic ? 1 : 0;
+        const french = document.documentElement.lang === 'fr';
+        const chic = french && !s.capped && cap < .25;
+        if (!s.dressed) {
+            s.beret.x = chic ? 1 : 0;
+            s.dandy.x = french ? 1 : 0;
+        }
         s.dressed = true;
         for (let left = Math.min(real, .2); left > 0; left -= .02) step(s.beret, chic ? 1 : 0, chic ? 110 : 260, chic ? 11 : 26, Math.min(left, .02));
         const beret = clamp(s.beret.x, 0, 1.08);
+        for (let left = Math.min(real, .2); left > 0; left -= .02) step(s.dandy, french ? 1 : 0, 150, 12, Math.min(left, .02));
+        const dandy = clamp(s.dandy.x, 0, 1.2);
         const reach = clamp(step(s.reach, goal.pose.reach || 1, 170, 20, dt), 1, 2);
 
         let lookX = goal.look[0];
@@ -428,10 +458,13 @@ const Guide = (() => {
         s.talk = Math.max(0, s.talk - dt);
         const open = s.talk > 0 ? Math.abs(Math.sin(t * 17)) * 5 * live : 0;
         const mw = 6 + 3 * smile;
-        const my = -19.5 - smile * 1.5;
+        const my = -19.5 - smile * 1.5 + dandy * 3.9;
         const depth = (10 * smile + open) * 1.25;
         p.mouth.setAttribute('d', `M${n(-mw)} ${n(my)}H${n(mw)}C${n(mw)} ${n(my + depth)} ${n(-mw)} ${n(my + depth)} ${n(-mw)} ${n(my)}Z`);
         p.mouth.style.stroke = smile > .4 || open > 1 ? '#f8a51c' : '#555555';
+        const worn = n(clamp(dandy * 2.5 - .5, 0, 1));
+        p.stache.setAttribute('opacity', worn);
+        p.stache.setAttribute('transform', `translate(0 ${n(-20.8 - open * .16)}) rotate(${n(Math.sin(t * 17) * open * .5)}) scale(${n(dandy)} ${n(dandy * (1 + open * .02))})`);
 
         const thrust = .8 + Math.min(1.1, speed * .0022) + Math.max(0, -s.vy) * .0011;
         const flick = 1 + (Math.sin(t * 47) * .09 + Math.sin(t * 31 + 1) * .07) * live;

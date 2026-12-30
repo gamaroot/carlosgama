@@ -182,6 +182,7 @@ const Pyramid = (() => {
         floor.position.y = FLOOR;
         floor.receiveShadow = true;
         s.blot = blot();
+        s.lib.dim(floor.material);
         s.scene.add(fill, key, floor, s.blot);
     }
 

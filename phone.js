@@ -17,6 +17,7 @@ const Phone = (() => {
         { kind: 'tri', tone: '#f4c531', dark: '#b98a12', at: [15.6, -3.8, 5.4], size: .8, chip: '#ffe58a' }
     ];
 
+    const FILM = [360, 640];
     const s = {
         T: null,
         lib: null,
@@ -92,15 +93,14 @@ const Phone = (() => {
         const det = ax * by - bx * ay;
         const g = (cx * by - bx * cy) / det;
         const k = (ax * cy - cx * ay) / det;
-        const wide = s.video.offsetWidth;
-        const tall = s.video.offsetHeight;
+        s.video.closest('.art').classList.add('is-cut');
+        const [wide, tall] = FILM;
         s.video.style.setProperty('--quad', `matrix3d(${[
             (x1 - x0 + g * x1) / wide, (y1 - y0 + g * y1) / wide, 0, g / wide,
             (x3 - x0 + k * x3) / tall, (y3 - y0 + k * y3) / tall, 0, k / tall,
             0, 0, 1, 0,
             x0, y0, 0, 1
         ].map(v => v.toFixed(8)).join(',')})`);
-        s.video.closest('.art').classList.add('is-cut');
     }
 
     function handset() {

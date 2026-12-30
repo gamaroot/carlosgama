@@ -23,6 +23,8 @@ const Traffic = (() => {
     const SAND = 5.4;
     const SOFT = 5;
     const SIGHT = 46;
+    const CHUNK = 17;
+    const PLOT = [-60, -270, 120, 290];
     const SPIN = 19;
     const GLASS = '#6d6358';
     const TYRE = '#4b453f';
@@ -69,17 +71,19 @@ const Traffic = (() => {
 varying float vFar;
 float veil() {
     vec2 at = gl_FragCoord.xy / uView;
-    float fog = max(smoothstep(16.0, 70.0, vFar), 1.0 - smoothstep(3.2, 5.0, vFar));
+    float fog = max(mist(vFar), 1.0 - smoothstep(3.2, 5.0, vFar));
     float mid = (1.0 - smoothstep(0.12, 0.46, length((at - 0.5) * vec2(1.0, 0.85)))) * 0.5;
-    return max(fog, max(mid, hush(at) * 0.86));
+    return max(max(fog, clear(at)), max(mid, hush(at) * 0.86));
 }`;
 
     const ROAD_VERT = `
 attribute vec3 road;
+varying vec3 vSpot;
 varying vec3 vRoad;
 varying vec3 vN;
 varying float vFar;
 void main() {
+    vSpot = (modelMatrix * vec4(position, 1.0)).xyz;
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
     vRoad = road;
     vN = normal;
@@ -90,6 +94,7 @@ void main() {
     const ROAD_FRAG = `${VEIL}
 uniform float uHalf;
 uniform float uWide;
+varying vec3 vSpot;
 varying vec3 vRoad;
 varying vec3 vN;
 float stroke(float d, float w) {
@@ -176,7 +181,7 @@ void main() {
         c = mix(vec3(0.984, 0.968, 0.936), vec3(0.87, 0.822, 0.745), joint * 0.8 * (1.0 - smoothstep(0.0, 0.6, rio)));
         if (rio > 0.0) c = mix(c, calcada(vec2(v, abs(u) - uHalf - 0.22) / 0.276), smoothstep(0.15, 1.0, rio));
     }
-    gl_FragColor = vec4(mix(c * uTint, air(), veil()), 1.0);
+    gl_FragColor = vec4(mix(shaded(c, vSpot) * uTint, air(), veil()), 1.0);
 }`;
 
     const SHADE_FRAG = `${VEIL}
@@ -196,9 +201,11 @@ attribute vec3 paint;
 varying vec3 vN;
 varying vec3 vC;
 varying vec2 vGlow;
+varying vec3 vSpot;
 varying float vFar;
 void main() {
     mat4 m = modelViewMatrix * instanceMatrix;
+    vSpot = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xyz;
     vec4 mv = m * vec4(position + onormal * uGrow, 1.0);
     vN = mat3(m) * normal;
     vC = own > 0.5 && own < 1.5 ? paint : tint;
@@ -213,17 +220,19 @@ uniform float uLine;
 varying vec3 vN;
 varying vec3 vC;
 varying vec2 vGlow;
+varying vec3 vSpot;
 void main() {
     float d = dot(normalize(vN), normalize(vec3(-0.5, 0.75, 0.45)));
     vec3 c = vC * mix(vec3(0.83, 0.79, 0.74), vec3(0.95, 0.93, 0.9), smoothstep(-0.12, -0.06, d));
     c = mix(c, vC, smoothstep(0.42, 0.48, d));
-    c = mix(c, uInk, uLine);
+    c = shaded(mix(c, uInk, uLine), vSpot);
     float hide = veil();
+    if (vGlow.x > 5.5) c *= 1.0 - 0.5 * uLamp;
     c = mix(c * (uTint + 0.075 * uLamp), air(), hide);
-    if (vGlow.x > 1.5 && uLine < 0.5) {
+    if (vGlow.x > 1.5 && vGlow.x < 5.5 && uLine < 0.5) {
         vec3 bulb = vGlow.x < 2.5 ? vec3(1.0, 0.95, 0.8) : vGlow.x < 3.5 ? vec3(1.0, 0.24, 0.13) : vec3(1.0, 0.85, 0.55);
         float lit = vGlow.x < 4.5 ? 1.0 : smoothstep(0.3, 0.42, abs(fract(vGlow.y * 9.0) - 0.5) * 2.0);
-        c = mix(c, bulb, lit * uLamp * (1.0 - hide * 0.9));
+        c = mix(c, bulb, lit * uLamp * (1.0 - max(hide * 0.9, clear(gl_FragCoord.xy / uView))));
     }
     gl_FragColor = vec4(c, 1.0);
 }`;
@@ -259,6 +268,9 @@ void main() {
 
     const LAND_FRAG = `${VEIL}
 uniform vec4 uWater[2];
+uniform sampler2D uGreen;
+uniform vec4 uPlot;
+uniform float uAcross;
 varying vec2 vAt;
 float hash(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -268,6 +280,9 @@ float noise(vec2 p) {
     vec2 f = fract(p);
     f = f * f * (3.0 - 2.0 * f);
     return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float park(vec2 at) {
+    return (texture2D(uGreen, (vec2(at.x / uAcross, at.y) - uPlot.xy) / uPlot.zw).r - 0.5) * 2.0;
 }
 float cut(float v, float at) {
     float soft = fwidth(v) + 0.002;
@@ -283,8 +298,17 @@ void main() {
     paved = mix(paved, mix(vec3(0.972, 0.945, 0.893), vec3(0.95, 0.915, 0.85), smoothstep(0.3, 0.75, broad)), rio);
     paved -= grain * mix(0.018, 0.024, rio);
 
-    vec3 beach = mix(vec3(0.988, 0.936, 0.815), vec3(0.972, 0.901, 0.748), cut(broad, 0.52));
-    beach = mix(beach, vec3(0.957, 0.873, 0.698), cut(broad, 0.68) * 0.8);
+    float field = park(vAt);
+    vec2 slope = vec2(park(vAt + vec2(0.6, 0.0)) - field, park(vAt + vec2(0.0, 0.6)) - field) / 0.6;
+    float inside = field / max(length(slope), 0.03);
+    vec3 grass = mix(vec3(0.835, 0.89, 0.71), vec3(0.768, 0.843, 0.616), smoothstep(0.3, 0.72, broad));
+    grass = mix(grass, vec3(0.71, 0.8, 0.545), smoothstep(0.52, 0.8, noise(vAt * 0.7 + 31.0)) * 0.5);
+    grass -= grain * 0.07;
+    float tuft = (noise(vAt * 1.9 + 5.0) - 0.5) * 0.9 + grain * 0.7;
+    paved = mix(paved, grass, smoothstep(-0.85, 0.85, inside + tuft));
+
+    vec3 beach = mix(vec3(0.988, 0.936, 0.815), vec3(0.972, 0.901, 0.748), smoothstep(0.38, 0.66, broad));
+    beach = mix(beach, vec3(0.957, 0.873, 0.698), smoothstep(0.56, 0.8, broad) * 0.8);
     float ripple = vAt.y * 2.1 + noise(vAt * 0.42) * 7.0 + vAt.x * 0.5;
     float crease = (1.0 - smoothstep(0.0, 0.22, abs(fract(ripple * 0.5) - 0.5))) * (1.0 - smoothstep(0.2, 0.6, fwidth(ripple)));
     beach = mix(beach, vec3(0.945, 0.852, 0.665), crease * 0.34 * smoothstep(0.42, 0.62, noise(vAt * 0.19 + 11.0)));
@@ -298,14 +322,16 @@ void main() {
         sea = min(sea, length(p) * (1.0 - 1.0 / max(q, 0.01)));
     }
     float reach = sea + (noise(vAt * 0.16 + 5.0) - 0.5) * 2.4;
-    float sand = rio * (1.0 - cut(reach, 5.4));
+    vec2 rest = (vAt - uWater[0].xy + uWater[0].zw * vec2(0.75, 1.4)) / (uWater[0].zw * vec2(0.45, 1.2));
+    reach -= 5.5 * (1.0 - smoothstep(0.55, 1.35, length(rest)));
+    float drift = (noise(vAt * 0.55 + 17.0) - 0.5) * 1.5 + grain * 1.6;
+    float sand = rio * (1.0 - smoothstep(2.6, 8.2, reach + drift));
     vec3 c = mix(paved, beach, sand);
-    float kerb = rio * (1.0 - smoothstep(0.05, 0.05 + fwidth(reach) * 1.4, abs(reach - 5.4)));
-    c = mix(c, vec3(0.86, 0.78, 0.65), kerb * 0.8);
     c = mix(c, vec3(0.93, 0.838, 0.655), 1.0 - cut(shore, 1.035));
     vec3 water = mix(vec3(0.79, 0.886, 0.906), vec3(0.865, 0.93, 0.936), cut(shore, 0.9));
     c = mix(c, water, 1.0 - cut(shore, 1.0));
-    float far = smoothstep(20.0, 66.0, vFar);
+    c = shaded(c, vec3(vAt.x, uCast.w, vAt.y));
+    float far = mist(vFar);
     gl_FragColor = vec4(mix(c * uTint, air(), max(far, veil())), 1.0);
 }`;
 
@@ -323,7 +349,7 @@ void main() {
 varying vec2 vSpot;
 void main() {
     float a = (1.0 - smoothstep(0.3, 0.5, length(vSpot))) * 0.24 * (1.0 - veil());
-    gl_FragColor = vec4(vec3(0.55, 0.4, 0.2) * uTint * uTint, a);
+    gl_FragColor = vec4(vec3(0.46, 0.39, 0.22) * uTint * uTint, a);
 }`;
 
     const BLUR_VERT = `
@@ -511,10 +537,45 @@ void main() {
         road.lift = lift;
     }
 
+    const swell = (x, z) => {
+        const i = Math.floor(x);
+        const j = Math.floor(z);
+        const ease = v => v * v * (3 - 2 * v);
+        const u = ease(x - i);
+        const v = ease(z - j);
+        const at = (a, b) => noise(a * 17.13 + b * 131.7);
+        return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v;
+    };
+
+    function green(x, z) {
+        let v = swell(x * .105 + 40, z * .105 + 60) * .68 + swell(x * .24 + 11, z * .24 + 83) * .32 - .45;
+        s.lib.towns.forEach(([cx, cz, w, d]) => {
+            const q = clamp((1.25 - Math.hypot((x - cx) / w, (z - cz) / d)) / .45, 0, 1);
+            v -= q * .5;
+        });
+        return v;
+    }
+
+    function parks() {
+        const { T } = s;
+        const [x0, z0, wide, deep] = PLOT;
+        const [cols, rows] = [256, 448];
+        const data = new Uint8Array(cols * rows);
+        for (let j = 0; j < rows; j++) {
+            for (let i = 0; i < cols; i++) data[j * cols + i] = Math.round(clamp(green(x0 + (i + .5) / cols * wide, z0 + (j + .5) / rows * deep) * .5 + .5, 0, 1) * 255);
+        }
+        const map = new T.DataTexture(data, cols, rows, T.RedFormat);
+        map.minFilter = map.magFilter = T.LinearFilter;
+        map.unpackAlignment = 1;
+        map.needsUpdate = true;
+        return map;
+    }
+
     function ground() {
         const { T } = s;
         const { FLOOR, shared } = s.lib;
-        const land = new T.Mesh(new T.PlaneGeometry(190, 330).rotateX(-Math.PI / 2).translate(0, FLOOR - .012, -130), new T.ShaderMaterial({ vertexShader: LAND_VERT, fragmentShader: LAND_FRAG, uniforms: uniforms({ uWater: shared.uWater }) }));
+        s.across = { value: 1 };
+        const land = new T.Mesh(new T.PlaneGeometry(190, 330).rotateX(-Math.PI / 2).translate(0, FLOOR - .012, -130), new T.ShaderMaterial({ vertexShader: LAND_VERT, fragmentShader: LAND_FRAG, uniforms: uniforms({ uWater: shared.uWater, uGreen: { value: parks() }, uPlot: { value: PLOT }, uAcross: s.across }) }));
         land.frustumCulled = false;
         land.renderOrder = -10;
         land.material.depthTest = land.material.depthWrite = false;
@@ -601,12 +662,13 @@ void main() {
         return toned(new s.T.BoxGeometry(Math.hypot(x1 - x0, y1 - y0), .1, wide).rotateZ(turn).translate((x0 + x1) / 2, (y0 + y1) / 2, 0), GLASS, true);
     };
     const lamps = (front, back, y, z, high = .16) => [z, -z].flatMap(at => [toned(block(.1, high, .36, front, y, at), '#fff0b8', false, 2), toned(block(.1, high, .34, back, y, at), '#e0602a', false, 3)]);
-    const shadow = (w, d) => toned(block(w, .012, d, 0, .012, 0), '#d8c4a2', true);
+    const shadow = (w, d) => toned(block(w, .012, d, 0, .012, 0), '#d8c4a2', true, 6);
 
     const glare = ([front, back, z, y]) => [1, -1].flatMap(way => [
         { spot: [front * METRE, y * METRE, z * way * METRE], size: .2, colour: HEAD, facing: 1 },
-        { spot: [back * METRE, y * METRE, z * way * METRE], size: .13, colour: TAIL, facing: -1 }
-    ]).concat({ spot: [front * METRE, .03, 0], colour: HEAD, beam: [2.7, .2, .52] });
+        { spot: [back * METRE, y * METRE, z * way * METRE], size: .13, colour: TAIL, facing: -1 },
+        { spot: [front * METRE, y * METRE, z * way * METRE], colour: HEAD, beam: [2.6, .05, .3, .03] }
+    ]);
 
     function garage() {
         const real = parts => {
@@ -808,8 +870,9 @@ void main() {
         const beach = trees.filter(({ x, z }) => z < -66 && z > -160 && (Math.abs(x) > 6.5 || (z + 300) % 9 < 3)).filter((tree, i) => i % 4 < 3);
         const city = trees.filter(({ z }) => z >= -58 || z <= -166);
         const kinds = [
-            [city, fuse(T, leafy(T, 0, 0, 1, 0)), 'amber', .045],
-            [city, fuse(T, [box(T, .62, .035, .05, 0, 0, .285), box(T, .62, .035, .05, 0, 0, -.285), box(T, .05, .035, .52, .285, 0, 0), box(T, .05, .035, .52, -.285, 0, 0)]), 'shell', .014],
+            [city, fuse(T, leafy(T, 0, 0, 1, 0).slice(0, 1)), 'stone', .03],
+            [city, fuse(T, leafy(T, 0, 0, 1, 0).slice(1)), 'leaf', .04],
+            [city.filter(({ x, z }) => green(x, z) < -.04), fuse(T, [box(T, .62, .035, .05, 0, 0, .285), box(T, .62, .035, .05, 0, 0, -.285), box(T, .05, .035, .52, .285, 0, 0), box(T, .05, .035, .52, -.285, 0, 0)]), 'shell', .014],
             ...groves.flatMap((pieces, n) => pieces.map(({ geo, tone, edge }) => [beach.filter((tree, i) => i % 2 === n), geo, tone, edge])),
             [piers, fuse(T, [pole(T, .15, .15, LIFT - .5, 0, 0, 0, 8), box(T, .34, .2, 1.9, 0, LIFT - .5, 0)]), 'stone', .03],
             [posts, fuse(T, [pole(T, .055, .05, .12, 0, 0, 0, 8), pole(T, .032, .024, 1.38, 0, .12, 0, 8), box(T, .034, .034, .43, 0, 1.5, -.191), box(T, .12, .05, .27, 0, 1.484, -.543)]), 'gold', .014],
@@ -823,9 +886,10 @@ void main() {
             });
             list.forEach(tree => Object.assign(tree, { root, spread: Math.max(...spread) }));
         });
+        const dark = Sky.caster(T, true);
         const chunk = (list, build) => {
-            for (let from = 12; from > -260; from -= 34) {
-                const part = list.filter(item => item.z <= from && item.z > from - 34);
+            for (let from = 12; from > -260; from -= CHUNK) {
+                const part = list.filter(item => item.z <= from && item.z > from - CHUNK);
                 if (part.length) build(part, from);
             }
         };
@@ -836,7 +900,15 @@ void main() {
                 s.group.add(mesh);
                 return mesh;
             });
-            meshes[1].instanceMatrix = meshes[0].instanceMatrix;
+            if (['leaf', 'frond', 'blade'].includes(tone) || (tone === 'stone' && part[0].spread !== undefined)) {
+                const mesh = new T.InstancedMesh(geo, dark, part.length);
+                mesh.frustumCulled = false;
+                mesh.layers.set(Sky.LAYER);
+                mesh.keep = true;
+                s.group.add(mesh);
+                meshes.push(mesh);
+            }
+            meshes.slice(1).forEach(mesh => { mesh.instanceMatrix = meshes[0].instanceMatrix; });
             s.blocks.push({ part, meshes, from });
         }));
         chunk(posts, (part, from) => {
@@ -846,7 +918,7 @@ void main() {
         });
         const flat = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(.16, 0, -.1);
         const stain = new T.ShaderMaterial({ vertexShader: BLOT_VERT, fragmentShader: BLOT_FRAG, transparent: true, depthWrite: false, uniforms: uniforms({}) });
-        const shades = [[city, 1.9], [beach, 1.5], [posts, .55], [piers, .9]].flatMap(([list, wide]) => list.map(tree => ({ ...tree, size: tree.size * wide, tall: tree.size, turn: 0, lift: .004 })));
+        const shades = [[posts, .55], [piers, .9]].flatMap(([list, wide]) => list.map(tree => ({ ...tree, size: tree.size * wide, tall: tree.size, turn: 0, lift: .004 })));
         chunk(shades, (part, from) => {
             const mesh = new T.InstancedMesh(flat, stain, part.length);
             mesh.frustumCulled = false;
@@ -899,7 +971,7 @@ void main() {
             cars.forEach((car, i) => {
                 if (s.lean && i % 2) return;
                 locate(path, mod(car.d + car.way * car.speed * t, path.length), spot);
-                if (spot.z > eye - 4 || spot.z < eye - 72) return;
+                if (spot.z > eye - 4 || spot.z < eye - Sky.FOG) return;
                 const kind = s.kinds[car.kind];
                 const o = car.offset * s.fit;
                 s.q.setFromAxisAngle(s.up, Math.atan2(-spot.tz * car.way, spot.tx * car.way));
@@ -1012,6 +1084,7 @@ void main() {
             if (!s.group || (ax === s.ax && fit === s.fit)) return;
             s.ax = ax;
             s.fit = fit;
+            s.across.value = ax;
             s.roads.forEach(lay);
             Harbour.resize(ax, fit, s.lib.harbours);
             settle();
@@ -1025,13 +1098,20 @@ void main() {
             const { z } = camera.position;
             const dark = Sky.light().lamp > .001;
             s.blocks.forEach(({ meshes, from, night }) => {
-                const seen = from - 34 < z - 3 && from > z - 76 && (dark || !night);
-                meshes.forEach((mesh, i) => { mesh.visible = seen && !(s.lean && i); });
+                const seen = from - CHUNK < z - 3 && from > z - Sky.FOG && (dark || !night);
+                meshes.forEach((mesh, i) => { mesh.visible = seen && !(s.lean && i && !mesh.keep); });
             });
             Harbour.draw(z);
             s.lit.forEach(mesh => { mesh.visible = dark; });
             drive(t, z);
-            fly(t, camera);
+            const told = Sky.told();
+            [s.jets, s.props, s.screws].forEach(({ body, line, lit }) => {
+                body.visible = line.visible = !told;
+                if (lit) lit.visible = !told && dark;
+            });
+            s.whirl.visible = !told;
+            if (told) s.trails.forEach(mesh => { mesh.visible = false; });
+            else fly(t, camera);
         }
     };
 })();

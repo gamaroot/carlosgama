@@ -25,6 +25,7 @@ const Diorama = (() => {
     };
 
     const s = {
+        shades: [],
         T: null,
         ok: false,
         ready: {},
@@ -604,6 +605,7 @@ const Diorama = (() => {
         const mesh = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }));
         mesh.renderOrder = 2;
         mesh.visible = false;
+        s.shades.push(mesh.material);
         return mesh;
     }
 
@@ -681,7 +683,7 @@ const Diorama = (() => {
         };
     }
 
-    const TOOLS = { T: () => s.T, kit: () => s.kit, spot, LIGHT, part, place, solid, join, cube, ball, rod, outline, brick, between, robot, swarm, blot, clamp, mix, ramp, soft, out, back, wx, wy };
+    const TOOLS = { T: () => s.T, kit: () => s.kit, spot, LIGHT, part, place, solid, join, cube, ball, rod, outline, brick, between, robot, swarm, blot, dim: material => s.shades.push(material), clamp, mix, ramp, soft, out, back, wx, wy };
 
     const BUILD = [
         ground,
@@ -774,10 +776,9 @@ const Diorama = (() => {
     }
 
     function cheer(bot, lag, amount) {
-        const beat = Math.abs(Math.sin((s.clock + lag) * 3.7));
-        bot.inner.position.y = beat * .75 * amount;
-        const wave = Math.sin((s.clock + lag) * 9) * .22;
-        bot.arms.forEach((arm, i) => arm.rotation.set(mix(arm.rotation.x, -.15, amount), 0, (i ? 1 : -1) * mix(Math.abs(arm.rotation.z), 2.5 + wave, amount)));
+        const leap = Math.sin((s.clock + lag) * 3.7);
+        bot.inner.position.y = Math.abs(leap) * .75 * amount;
+        bot.arms.forEach((arm, i) => arm.rotation.set(mix(arm.rotation.x, -.15, amount), 0, (i ? 1 : -1) * mix(Math.abs(arm.rotation.z), 1.5 + leap * leap * 1.2, amount)));
     }
 
     function mood(bot, happy, flying) {
@@ -805,7 +806,7 @@ const Diorama = (() => {
             bot.scale.setScalar(mix(.35, 1, out(u)));
             bot.rotation.y = busy ? yaw : mix(1.2, .1, e) * (1 - joy);
             bot.inner.position.y = u === 1 ? Math.abs(Math.sin(turn * Math.PI)) * .12 * lead : 0;
-            reachOut(bot, -1.35 * lead, mix(u < 1 ? 1.4 : .22, -.06, lead));
+            reachOut(bot, -1.35 * lead, mix(.22 + Math.pow(Math.sin(u * Math.PI), 2) * 1.35, -.06, lead));
             if (joy) cheer(bot, i * .2, joy);
             mood(bot, lead > .3 || joy > .3 || u < 1, false);
         });
@@ -878,14 +879,14 @@ const Diorama = (() => {
     function poseKin(t) {
         const k = s.kit;
         const T = s.T;
-        const open = soft(ramp(t, 21.8, 22.8));
-        k.home.entry.hinge.rotation.y = -open * 2;
+        const open = soft(ramp(t, 21.5, 22.5));
+        k.home.entry.hinge.rotation.y = open * 1.62;
         k.home.room.visible = t > 21;
         [[14.6, 4.4, .2], [5.2, 5.4, 0], [3, 5.2, .5]].forEach(([x, z, lag], i) => {
             const item = k.kin[i];
             const start = 22.6 + i * .8;
             const u = ramp(t, start, start + 2.8);
-            const route = [[-1.3, 0], [GATE.x, .6], [GATE.x, 4.8]].map(([px, pz]) => k.home.localToWorld(new T.Vector3(px, 0, pz))).concat(new T.Vector3(x, 0, z));
+            const route = [[GATE.x + .08, -1.1], [GATE.x + .08, .6], [GATE.x + .08, 4.8]].map(([px, pz]) => k.home.localToWorld(new T.Vector3(px, 0, pz))).concat(new T.Vector3(x, 0, z));
             const leg = u < .2 ? 0 : u < .56 ? 1 : 2;
             const part = [ramp(u, 0, .2), ramp(u, .2, .56), out(ramp(u, .56, 1))][leg];
             const [from, to] = [route[leg], route[leg + 1]];
@@ -1069,6 +1070,7 @@ const Diorama = (() => {
 
     function draw(t) {
         const set = SETS[s.art.dataset.view];
+        s.shades.forEach(Sky.shade);
         if (set) {
             lens();
             set.draw(t, s.clock, s.grip);

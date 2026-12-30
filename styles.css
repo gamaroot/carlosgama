@@ -979,8 +979,9 @@ kbd {
     box-shadow: 0 0 0 1px rgba(51, 51, 51, .2);
 }
 
-.study .flag {
+:is(.study, .where, .step__where) .flag {
     display: inline-block;
+    opacity: .65;
     width: 1.5em;
     height: 1em;
     margin: 0 .16em 0 .14em;
@@ -1781,10 +1782,16 @@ kbd {
 .rig__pad--top { fill: var(--orange); }
 .rig__coil { fill: none; stroke: var(--ink); stroke-width: 2; }
 .rig__cap { fill: var(--ink); stroke: #6b6b6b; stroke-width: 1.8; }
-.rig__beret { fill: var(--ink); stroke: #6b6b6b; stroke-width: 1.4; }
-.rig__stem { fill: none; stroke: var(--ink); stroke-width: 3.6; }
-.rig__shine { fill: none; stroke: #7d7a75; stroke-width: 2.4; }
-.rig__band { fill: none; stroke: #1f1f1f; stroke-width: 5; }
+.rig__stache { fill: var(--ink); stroke: #fff; stroke-width: 1.4; paint-order: stroke; }
+.rig__felt { fill: url(#rigFelt); stroke: none; }
+.rig__nap { fill: url(#rigNap); stroke: none; }
+.rig__fold { fill: none; stroke: #171a24; stroke-width: 1.5; opacity: .5; }
+.rig__wool { fill: none; stroke: #8f95aa; stroke-width: .4; opacity: .34; }
+.rig__wool--deep { stroke: #0f1119; opacity: .42; }
+.rig__fuzz { fill: none; stroke: #3d4254; stroke-width: 1.9; stroke-linecap: butt; stroke-dasharray: .35 .5; }
+.rig__stem { fill: none; stroke: #3a3f51; stroke-width: 3; }
+.rig__band { fill: #1c1f2a; stroke: #1c1f2a; stroke-width: 1; }
+.rig__knit { fill: none; stroke: #474c5f; stroke-width: .9; opacity: .8; }
 .rig__tassel { fill: none; stroke: var(--orange); stroke-width: 3.4; }
 .rig__pen { fill: #fff; stroke: var(--ink); stroke-width: 1.7; }
 .rig__pen--end { fill: var(--orange); }
@@ -2150,19 +2157,8 @@ html.stage body {
     transition: opacity 1.8s var(--ease);
 }
 
-.mood__veil {
-    background-image: var(--sky);
-    -webkit-mask-image: linear-gradient(#000 50%, transparent 78%);
-    mask-image: linear-gradient(#000 50%, transparent 78%);
-}
-
 .mood__sun {
     background: radial-gradient(75% 95% at var(--at), rgba(253, 211, 134, .5), rgba(253, 228, 183, .3) 48%, rgba(253, 240, 215, 0));
-}
-
-.stage:has(.is-active .art--tale) .mood__veil {
-    opacity: 1;
-    transition-duration: .5s;
 }
 
 .stage:has(.is-active .art--tale:is([data-w="sun"], [data-w="gold"])) .mood__sun {

@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Oswald:wght@500;600&display=swap" rel="stylesheet">
-    <link href="styles.css?v=52" rel="stylesheet">
+    <link href="styles.css?v=53" rel="stylesheet">
     <script>document.documentElement.className = window.innerHeight < 540 || window.innerWidth < 300 || (window.innerWidth <= 860 && window.innerHeight < 600) ? 'flow' : 'stage'; setTimeout(function () { if (!window.__ready) document.documentElement.className = 'flow'; }, 4000);</script>
 </head>
 <body>
@@ -51,7 +51,7 @@
     </svg>
 
     <canvas class="env" id="env" aria-hidden="true"></canvas>
-    <div class="mood" aria-hidden="true"><i class="mood__veil"></i><i class="mood__sun"></i></div>
+    <div class="mood" aria-hidden="true"><i class="mood__sun"></i></div>
 
     <header class="topbar">
         <button class="brand" id="brand" type="button" aria-label="Back to the start" data-i18n-attr="aria-label:nav.home">
@@ -199,7 +199,7 @@
             <div class="scene__inner">
                 <div class="scene__text">
                     <p class="kicker" data-in style="--i:0"><span data-i18n="k.work">Work</span><i></i><b data-i18n="k.ai">AI tooling</b></p>
-                    <h2 class="title" data-in style="--i:1" data-i18n="work.cockpit.title">Cockpit: a dashboard for Claude Code</h2>
+                    <h2 class="title" data-in style="--i:1" data-i18n="work.cockpit.title">Cockpit: a dashboard for Claude</h2>
                     <p class="lede" data-in style="--i:2" data-i18n="work.cockpit.text">A mod I built for the team's AI assistant: a side panel with quota, every open session and what each teammate's agent is doing.</p>
                 </div>
                 <div class="scene__art" data-in="art" style="--i:2">
@@ -358,18 +358,18 @@
                         <article class="step" data-step="0" data-pose="wave">
                             <p class="step__when">2022 &rarr; <span data-i18n="date.present">now</span></p>
                             <h2 class="title" data-i18n="journey.0.role">Lead Software Engineer</h2>
-                            <p class="step__where" data-i18n="journey.0.where">Gazeus Games &middot; Montr&eacute;al, Canada</p>
+                            <p class="step__where" data-i18n="journey.0.where">Gazeus Games &middot; Montr&eacute;al, Canada&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-ca"/></svg></p>
                             <p class="lede" data-i18n="journey.0.text">I lead a team of 2 Engineers and 2 QA who own the Android, iOS and Unity SDKs behind 9 apps.</p>
                             <ul class="bullets" data-i18n="journey.0.bullets">
                                 <li>Migrated Tranca to Kotlin: 232 files, single Activity, R8, image assets down 66%.</li>
                                 <li>Built the Truco gameplay client in Unity 6, from scratch.</li>
-                                <li>Built Claude Code tooling for ANR forensics and emulator ad QA.</li>
+                                <li>Built Claude tooling for ANR forensics and emulator ad QA.</li>
                             </ul>
                         </article>
                         <article class="step" data-step="1" data-pose="point">
                             <p class="step__when">2015 &rarr; 2021</p>
                             <h2 class="title" data-i18n="journey.1.role">Mobile App Developer</h2>
-                            <p class="step__where" data-i18n="journey.1.where">Gazeus Games &middot; Rio de Janeiro, Brazil</p>
+                            <p class="step__where" data-i18n="journey.1.where">Gazeus Games &middot; Rio de Janeiro, Brazil&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-br"/></svg></p>
                             <p class="lede" data-i18n="journey.1.text">Rewrote Buraco Jogatina, Brazil's most popular classic card game, from native Android Java to Unity/C#. It became the company's top-grossing app.</p>
                             <ul class="bullets" data-i18n="journey.1.bullets">
                                 <li>SmartFoxServer multiplayer: matchmaking, Play With Friends, reconnection, spectator lobby.</li>
@@ -380,7 +380,7 @@
                         <article class="step" data-step="2" data-pose="think">
                             <p class="step__when">2010 &rarr; 2015</p>
                             <h2 class="title" data-i18n="journey.2.role">Early years</h2>
-                            <p class="step__where" data-i18n="journey.2.where">Rio de Janeiro, Brazil</p>
+                            <p class="step__where" data-i18n="journey.2.where">Rio de Janeiro, Brazil&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-br"/></svg></p>
                             <ul class="bullets bullets--years" data-i18n="journey.2.bullets">
                                 <li><b>2015</b> Brazilian Navy<span class="more">: ESB software in Java with Karaf and ServiceMix.</span></li>
                                 <li><b>2012</b> Oktagon Games<span class="more">: an online multiplayer Unity/C# game and a match-3 game in JavaScript.</span></li>
@@ -427,10 +427,9 @@
                             <li data-size="1" data-lat="0" data-lon="-24">Android</li>
                             <li data-size="1" data-lat="0" data-lon="24">Kotlin</li>
                             <li data-size="1" data-lat="29" data-lon="0">Jetpack Compose</li>
-                            <li data-size="1" data-lat="0" data-lon="160" data-i18n="skills.sdks">Mobile SDKs</li>
                             <li data-size="1" data-lat="29" data-lon="76">CI/CD</li>
-                            <li data-size="1" data-lat="29" data-lon="-80">Claude Code</li>
-                            <li data-size="2" data-lat="0" data-lon="68">Java</li>
+                            <li data-size="1" data-lat="29" data-lon="-80">Claude</li>
+                            <li data-size="2" data-lat="0" data-lon="74">Java</li>
                             <li data-size="2" data-lat="-29" data-lon="-4">Coroutines</li>
                             <li data-size="2" data-lat="58" data-lon="34">MVVM</li>
                             <li data-size="2" data-lat="-29" data-lon="52">Gradle</li>
@@ -438,14 +437,14 @@
                             <li data-size="2" data-lat="-29" data-lon="176">Crashlytics</li>
                             <li data-size="2" data-lat="0" data-lon="-66">ANR</li>
                             <li data-size="2" data-lat="-29" data-lon="-62" data-i18n="skills.testing">Test automation</li>
-                            <li data-size="2" data-lat="0" data-lon="112" data-i18n="skills.performance">Performance</li>
-                            <li data-size="2" data-lat="0" data-lon="204">MCP</li>
+                            <li data-size="2" data-lat="0" data-lon="126" data-i18n="skills.profiling">App Profiling</li>
+                            <li data-size="2" data-lat="0" data-lon="182">MCP</li>
                             <li data-size="2" data-lat="29" data-lon="178">Unity / C#</li>
-                            <li data-size="2" data-lat="0" data-lon="248">Python</li>
+                            <li data-size="2" data-lat="0" data-lon="238">Python</li>
                             <li data-size="3" data-lat="58" data-lon="274">R8</li>
                             <li data-size="3" data-lat="58" data-lon="154">Fastlane</li>
                             <li data-size="3" data-lat="29" data-lon="229">Docker</li>
-                            <li data-size="3" data-lat="-58" data-lon="-26">AdMob</li>
+                            <li data-size="3" data-lat="-58" data-lon="-26" data-i18n="skills.ads">Ad Mediation</li>
                             <li data-size="3" data-lat="-58" data-lon="214">IAB TCF</li>
                             <li data-size="3" data-lat="-29" data-lon="236">JavaScript</li>
                             <li data-size="3" data-lat="-58" data-lon="94">Swift</li>
@@ -521,7 +520,7 @@
                 <div class="scene__text">
                     <p class="kicker" data-in style="--i:0"><b data-i18n="k.volunteer">Volunteering</b></p>
                     <h2 class="title" data-in style="--i:1" data-i18n="vol.0.role">S.O.S. Carandaí, Brazilian Air Force</h2>
-                    <p class="where" data-in style="--i:2" data-i18n="vol.0.org">Carandaí, Minas Gerais, Brazil &middot; Sep 2008</p>
+                    <p class="where" data-in style="--i:2" data-i18n="vol.0.org">Carandaí, Minas Gerais, Brazil&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-br"/></svg> &middot; Sep 2008</p>
                     <p class="lede" data-in style="--i:2"><span data-i18n="vol.0.desc">Humanitarian aid to people left homeless by a hailstorm.</span> <a href="https://www.gazetadopovo.com.br/vida-e-cidadania/chuvas-castigam-cidades-mineiras-b6i26q2kfmih5j7y4i3y3c2mm/" target="_blank" rel="noopener" data-i18n="vol.0.ref">News report on the storm</a></p>
                 </div>
                 <div class="scene__art" data-in="art" style="--i:2">
@@ -564,7 +563,7 @@
                 <div class="scene__text">
                     <p class="kicker" data-in style="--i:0"><b data-i18n="k.volunteer">Volunteering</b></p>
                     <h2 class="title" data-in style="--i:1" data-i18n="vol.1.role">Program Advisory Committee</h2>
-                    <p class="where" data-in style="--i:2" data-i18n="vol.1.org">Centennial College, Canada &middot; 2024 &rarr; now</p>
+                    <p class="where" data-in style="--i:2" data-i18n="vol.1.org">Centennial College, Canada&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-ca"/></svg> &middot; 2024 &rarr; now</p>
                     <p class="lede" data-in style="--i:2"><span data-i18n="vol.1.desc">Advising the college on industry trends and curriculum relevance.</span> <a href="https://www.centennialcollege.ca/about-centennial/centres-and-institutes/teaching-excellence-and-academic-quality/academic-quality-assurance/program-advisory-committee" target="_blank" rel="noopener" data-i18n="vol.1.ref">Reference</a></p>
                 </div>
                 <div class="scene__art" data-in="art" style="--i:2">
@@ -639,18 +638,18 @@
         <button class="guide__hit" id="guideHit" type="button" tabindex="-1" aria-label="Next" data-i18n-attr="aria-label:nav.next"></button>
     </div>
 
-    <script src="translations.js?v=52"></script>
-    <script src="sky.js?v=52"></script>
-    <script src="palm.js?v=52"></script>
-    <script src="harbour.js?v=52"></script>
-    <script src="traffic.js?v=52"></script>
-    <script src="env.js?v=52"></script>
-    <script src="popup.js?v=52"></script>
-    <script src="pyramid.js?v=52"></script>
-    <script src="phone.js?v=52"></script>
-    <script src="diorama.js?v=52"></script>
-    <script src="globe.js?v=52"></script>
-    <script src="robot.js?v=52"></script>
-    <script src="script.js?v=52"></script>
+    <script src="translations.js?v=53"></script>
+    <script src="sky.js?v=53"></script>
+    <script src="palm.js?v=53"></script>
+    <script src="harbour.js?v=53"></script>
+    <script src="traffic.js?v=53"></script>
+    <script src="env.js?v=53"></script>
+    <script src="popup.js?v=53"></script>
+    <script src="pyramid.js?v=53"></script>
+    <script src="phone.js?v=53"></script>
+    <script src="diorama.js?v=53"></script>
+    <script src="globe.js?v=53"></script>
+    <script src="robot.js?v=53"></script>
+    <script src="script.js?v=53"></script>
 </body>
 </html>

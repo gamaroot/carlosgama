@@ -58,7 +58,7 @@ const TRANSLATIONS = {
     'art.sv.results': 'Results',
     'art.sv.dropoff': 'Drop-off',
 
-    'work.cockpit.title': 'Cockpit: a dashboard for Claude Code',
+    'work.cockpit.title': 'Cockpit: a dashboard for Claude',
     'work.cockpit.text': "A mod I built for the team's AI assistant: a side panel with quota, every open session and what each teammate's agent is doing.",
     'art.cp.usage': 'Usage',
     'art.cp.sessions': 'Sessions',
@@ -110,15 +110,15 @@ const TRANSLATIONS = {
     'art.sdk.privacy': 'Privacy',
 
     'journey.0.role': 'Lead Software Engineer',
-    'journey.0.where': 'Gazeus Games &middot; Montr&eacute;al, Canada',
+    'journey.0.where': 'Gazeus Games &middot; Montr&eacute;al, Canada&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-ca"/></svg>',
     'journey.0.text': 'I lead a team of 2 Engineers and 2 QA who own the Android, iOS and Unity SDKs behind 9 apps.',
     'journey.0.bullets': `
       <li>Migrated Tranca to Kotlin: 232 files, single Activity, R8, image assets down 66%.</li>
       <li>Built the Truco gameplay client in Unity 6, from scratch.</li>
-      <li>Built Claude Code tooling for ANR forensics and emulator ad QA.</li>`,
+      <li>Built Claude tooling for ANR forensics and emulator ad QA.</li>`,
 
     'journey.1.role': 'Mobile App Developer',
-    'journey.1.where': 'Gazeus Games &middot; Rio de Janeiro, Brazil',
+    'journey.1.where': 'Gazeus Games &middot; Rio de Janeiro, Brazil&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-br"/></svg>',
     'journey.1.text': "Rewrote Buraco Jogatina, Brazil's most popular classic card game, from native Android Java to Unity/C#. It became the company's top-grossing app.",
     'journey.1.bullets': `
       <li>SmartFoxServer multiplayer: matchmaking, Play With Friends, reconnection, spectator lobby.</li>
@@ -126,7 +126,7 @@ const TRANSLATIONS = {
       <li>Built AutoBuilder and moved builds from Bitrise to GitLab CI and fastlane.</li>`,
 
     'journey.2.role': 'Early years',
-    'journey.2.where': 'Rio de Janeiro, Brazil',
+    'journey.2.where': 'Rio de Janeiro, Brazil&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-br"/></svg>',
     'journey.2.bullets': `
       <li><b>2015</b> Brazilian Navy<span class="more">: ESB software in Java with Karaf and ServiceMix.</span></li>
       <li><b>2012</b> Oktagon Games<span class="more">: an online multiplayer Unity/C# game and a match-3 game in JavaScript.</span></li>
@@ -135,9 +135,9 @@ const TRANSLATIONS = {
       <li><b>2010</b> Stefanini<span class="more">: desktop prototypes in .NET C#.</span></li>`,
 
     'toolbox.text': 'I build mobile apps, tools and SDKs, automate their releases and test them with AI agents.',
-    'skills.sdks': 'Mobile SDKs',
     'skills.testing': 'Test automation',
-    'skills.performance': 'Performance',
+    'skills.profiling': 'App Profiling',
+    'skills.ads': 'Ad Mediation',
     'skills.agents': 'Agent-driven QA',
 
     'project.zorvaken.text': 'An Android action RPG written in Kotlin and Jetpack Compose with no game engine: a pure-Kotlin simulation and AGSL shader effects.',
@@ -152,11 +152,11 @@ const TRANSLATIONS = {
     'edu.1.detail': 'Infnet Institute, Brazil&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-br"/></svg> &middot; 2010 &rarr; 2015',
     'edu.incomplete': 'Incomplete',
     'vol.0.role': 'S.O.S. Carandaí, Brazilian Air Force',
-    'vol.0.org': 'Carandaí, Minas Gerais, Brazil &middot; Sep 2008',
+    'vol.0.org': 'Carandaí, Minas Gerais, Brazil&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-br"/></svg> &middot; Sep 2008',
     'vol.0.desc': 'Humanitarian aid to people left homeless by a hailstorm.',
     'vol.0.ref': 'News report on the storm',
     'vol.1.role': 'Program Advisory Committee',
-    'vol.1.org': 'Centennial College, Canada &middot; 2024 &rarr; now',
+    'vol.1.org': 'Centennial College, Canada&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-ca"/></svg> &middot; 2024 &rarr; now',
     'vol.1.desc': 'Advising the college on industry trends and curriculum relevance.',
     'vol.1.ref': 'Reference',
 
@@ -233,7 +233,7 @@ const TRANSLATIONS = {
     'art.sv.results': 'Résultats',
     'art.sv.dropoff': 'Abandon',
 
-    'work.cockpit.title': 'Cockpit : un tableau de bord pour Claude Code',
+    'work.cockpit.title': 'Cockpit : un tableau de bord pour Claude',
     'work.cockpit.text': "Un mod que j'ai créé pour l'assistant IA de l'équipe : un panneau latéral avec le quota, chaque session ouverte et l'activité de l'agent de chaque collègue.",
     'art.cp.usage': 'Utilisation',
     'art.cp.sessions': 'Sessions',
@@ -285,15 +285,15 @@ const TRANSLATIONS = {
     'art.sdk.privacy': 'Confidentialité',
 
     'journey.0.role': 'Ingénieur Logiciel Principal',
-    'journey.0.where': 'Gazeus Games &middot; Montréal, Canada',
+    'journey.0.where': 'Gazeus Games &middot; Montréal, Canada&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-ca"/></svg>',
     'journey.0.text': 'Je dirige une équipe de 2 ingénieurs et 2 testeurs QA responsables des SDK Android, iOS et Unity de 9 applis.',
     'journey.0.bullets': `
       <li>Migration de Tranca vers Kotlin : 232 fichiers, Activity unique, R8, images réduites de 66 %.</li>
       <li>Création du client de jeu de Truco sous Unity 6, de zéro.</li>
-      <li>Outils Claude Code pour l'analyse des ANR et la QA publicitaire sur émulateur.</li>`,
+      <li>Outils Claude pour l'analyse des ANR et la QA publicitaire sur émulateur.</li>`,
 
     'journey.1.role': "Développeur d'Applications Mobiles",
-    'journey.1.where': 'Gazeus Games &middot; Rio de Janeiro, Brésil',
+    'journey.1.where': 'Gazeus Games &middot; Rio de Janeiro, Brésil&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-br"/></svg>',
     'journey.1.text': 'Réécriture de Buraco Jogatina, le jeu de cartes classique le plus populaire du Brésil, d\'Android natif en Java vers Unity/C#. C\'est devenu l\'appli la plus lucrative de l\'entreprise.',
     'journey.1.bullets': `
       <li>Multijoueur sur SmartFoxServer : matchmaking, jeu entre amis, reconnexion, lobby avec mode spectateur.</li>
@@ -301,7 +301,7 @@ const TRANSLATIONS = {
       <li>Création d'AutoBuilder et migration des builds de Bitrise vers GitLab CI et fastlane.</li>`,
 
     'journey.2.role': 'Les débuts',
-    'journey.2.where': 'Rio de Janeiro, Brésil',
+    'journey.2.where': 'Rio de Janeiro, Brésil&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-br"/></svg>',
     'journey.2.bullets': `
       <li><b>2015</b> Marine brésilienne<span class="more"> : logiciel ESB en Java avec Karaf et ServiceMix.</span></li>
       <li><b>2012</b> Oktagon Games<span class="more"> : un jeu Unity/C# multijoueur en ligne et un jeu match-3 en JavaScript.</span></li>
@@ -310,9 +310,9 @@ const TRANSLATIONS = {
       <li><b>2010</b> Stefanini<span class="more"> : prototypes d'applications de bureau en .NET C#.</span></li>`,
 
     'toolbox.text': "Je développe des applis mobiles, des outils et des SDK, j'automatise leurs livraisons et je les teste avec des agents IA.",
-    'skills.sdks': 'SDK mobiles',
     'skills.testing': 'Tests automatisés',
-    'skills.performance': 'Performance',
+    'skills.profiling': 'Profilage d\'applis',
+    'skills.ads': 'Médiation publicitaire',
     'skills.agents': 'QA par agents',
 
     'project.zorvaken.text': "Un RPG d'action Android écrit en Kotlin et Jetpack Compose, sans moteur de jeu : une simulation en Kotlin pur et des effets de shaders AGSL.",
@@ -327,11 +327,11 @@ const TRANSLATIONS = {
     'edu.1.detail': 'Infnet Institute, Brésil&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-br"/></svg> &middot; 2010 &rarr; 2015',
     'edu.incomplete': 'Non complété',
     'vol.0.role': 'S.O.S. Carandaí, Force aérienne brésilienne',
-    'vol.0.org': 'Carandaí, Minas Gerais, Brésil &middot; sept. 2008',
+    'vol.0.org': 'Carandaí, Minas Gerais, Brésil&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-br"/></svg> &middot; sept. 2008',
     'vol.0.desc': 'Aide humanitaire aux personnes laissées sans abri par une tempête de grêle.',
     'vol.0.ref': 'Article sur la tempête',
     'vol.1.role': 'Comité consultatif du Programme',
-    'vol.1.org': "Centennial College, Canada &middot; 2024 &rarr; aujourd'hui",
+    'vol.1.org': 'Centennial College, Canada&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-ca"/></svg> &middot; 2024 &rarr; aujourd\'hui',
     'vol.1.desc': 'Conseil au collège sur les tendances du secteur et la pertinence du curriculum.',
     'vol.1.ref': 'Référence',
 

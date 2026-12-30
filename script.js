@@ -820,6 +820,7 @@ function go(target) {
 function travel(instant) {
     const hour = state.index / Math.max(1, state.beats.length - 1);
     Sky.dress(hour);
+    Sky.tale(state.beats[state.index].scene.querySelector('.art--tale'));
     Env.go(state.beats[state.index].place, instant, hour);
 }
 
