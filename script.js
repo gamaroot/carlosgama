@@ -4,19 +4,18 @@ const state = {
     lang: 'en',
     mode: root.classList.contains('flow') ? 'flow' : 'stage',
     beats: [],
-    chapters: [],
+    places: 0,
     index: 0,
     stamp: 0,
     rush: 0,
     typing: 0,
-    said: '',
     intro: false,
     unhook: null,
     token: 0,
     tilt: null,
     arts: new Map(),
     flowReady: false,
-    selectTab: null
+    tow: null
 };
 
 const $ = (selector, scope = document) => scope.querySelector(selector);
@@ -50,11 +49,11 @@ function layoutPoint(el) {
 }
 
 function initBeats() {
-    state.chapters = $$('#stations [data-go]').map(button => button.dataset.go);
     $$('.scene').forEach(scene => {
         const steps = +scene.dataset.steps || 1;
         for (let step = 0; step < steps; step++) {
-            state.beats.push({ scene, step, chapter: scene.dataset.chapter });
+            if (!scene.hidden) state.beats.push({ scene, step, chapter: scene.dataset.chapter, place: state.places });
+            state.places++;
         }
     });
 }
@@ -86,6 +85,7 @@ function setTranslations(lang) {
         const value = dict[el.dataset.i18n];
         if (value !== undefined) el.innerHTML = value;
     });
+    fillYears();
     $$('[data-i18n-attr]').forEach(el => {
         el.dataset.i18nAttr.split(';').forEach(pair => {
             const [attr, key] = pair.split(':');
@@ -100,12 +100,12 @@ function setTranslations(lang) {
     try {
         localStorage.setItem('lang', lang);
     } catch (error) {}
-    if (state.beats.length) updateRoute();
     fitPills();
 }
 
 function fitPills() {
     $$('.sat').forEach(sat => {
+        if (sat.closest('[hidden]')) return;
         const rect = $('rect', sat);
         const label = $('text', sat);
         const length = label.getComputedTextLength();
@@ -168,7 +168,322 @@ function drawRoom(art, p) {
     $$('.rm-card', art).forEach((card, index) => { card.dataset.s = parts[index]; });
 }
 
-const ART_VIEWS = { collab: drawRoom };
+const HEART = [0b010010, 0b111111, 0b011110, 0b001100];
+const CHECK = [0b000001, 0b100010, 0b010100, 0b001000];
+
+const STAR = [0b001100, 0b111111, 0b011110, 0b110011];
+const BOOK = { x: 276, y: 240, reach: 162 };
+const DIPLOMA = `<path class="ed-dip__p" d="M-29-9H27a4 9 0 0 1 0 18H-29z"/><path class="ed-dip__h" d="M-26 3.200H29.600C29.100 6 28.200 8 27 8H-27z"/><ellipse class="ed-dip__p" cx="-29" rx="4" ry="9"/><path class="ed-dip__l" d="M-29.300-5.200c1.900.2 2.600 2.900 2.400 5.400-.2 2.700-1.300 4.500-2.400 4.300-1.200-.2-1.700-2.300-1.500-4.200.2-1.400.8-2 1.400-1.700M-22-4.200H-9M8-4.200H28.500"/><path class="ed-dip__r" d="M-7.500-9.800H0a4 9.800 0 0 1 0 19.600H-7.500a4 9.800 0 0 0 0-19.600z"/><path class="ed-dip__r" d="M-1.500 1L-8.500 16l5-.6L-1 20 2 4zM1.500 1L8.500 15l-4.600-.2L1.600 19-2 4z"/><path class="ed-dip__b" d="M0 0C-3-7.500-12.500-9-12.500-2.500S-4 4.500 0 0zM0 0C3-7.500 12.500-9 12.500-2.500S4 4.500 0 0z"/><rect class="ed-dip__r" x="-3.200" y="-3.200" width="6.400" height="6.400" rx="2.200"/>`;
+
+const TALES = {
+    help: {
+        first: 'wait',
+        draw: drawHelp,
+        tow: towRoof,
+        icon: { place: HEART, rest: HEART },
+        pose: { wait: 'think', load: 'lift', lift: 'lift', over: 'lift', set: 'lift', place: 'cheer', rest: 'cheer' },
+        trip: { wait: [1100, 30], load: [1000, 0], lift: [800, 0], over: [1800, 22], set: [850, 0], place: null, rest: [1000, 30] }
+    },
+    advise: {
+        first: 'watch',
+        size: .6,
+        draw: drawAdvise,
+        tow: towBlock,
+        icon: { top: CHECK, rest: CHECK },
+        pose: { watch: 'gaze', catch: 'strain', strain: 'strain', lift: 'hoist', slip: 'gaze', top: 'cheer', rest: 'cheer' },
+        trip: { watch: [900, 14], catch: [480, -6], strain: null, lift: [1500, 0], slip: [520, -4], top: [760, 26], rest: null }
+    },
+    study: {
+        first: 'wait',
+        draw: drawStudy,
+        tow: towLeaf,
+        hold: { award: DIPLOMA, rest: DIPLOMA },
+        icon: { rest: STAR },
+        cap: { rest: true },
+        aim: { watch1: [250, 196], watch2: [290, 186] },
+        pose: { wait: 'think', grab1: 'lift', turn1: 'lift', watch1: 'point', grab2: 'lift', turn2: 'lift', watch2: 'point', flap: 'tug', open: 'tug', fetch: 'lift', award: 'bring', rest: 'grad' },
+        trip: { wait: [900, 20], grab1: [950, 0, 40], turn1: [1400, 0, 132, true], watch1: [750, 10], grab2: [1000, 0, 96], turn2: [1400, 0, 132, true], watch2: [750, 10], flap: [850, 14], open: [620, 0], fetch: [850, 16], award: [1000, 10], rest: null }
+    }
+};
+
+function mark(el, key, value) {
+    if (el.dataset[key] === value) return false;
+    el.dataset[key] = value;
+    return true;
+}
+
+function readyTale(scene) {
+    const art = $('.art--tale', scene);
+    if (!art) return;
+    const tale = TALES[art.dataset.view];
+    delete art.dataset.w;
+    art.dataset.g = reduced.matches ? 'rest' : tale.first;
+    scene.dataset.pose = tale.pose[art.dataset.g];
+    if (tale.hold && tale.hold[art.dataset.g]) Guide.hold(tale.hold[art.dataset.g]);
+}
+
+function artScale(art) {
+    const unit = art.offsetWidth / 480;
+    return { unit, size: botSize() / 128 / unit, origin: layoutPoint(art) };
+}
+
+function makeSwing() {
+    const s = { a: 0, v: 0, x: null, at: 0 };
+    return (x, unit, held) => {
+        const now = performance.now();
+        const dt = clamp((now - s.at) / 1000, .001, .034);
+        const pull = clamp((x - (s.x === null ? x : s.x)) / unit / dt * .045, -15, 15);
+        s.at = now;
+        s.x = x;
+        s.v = held ? s.v + ((pull - s.a) * 38 - s.v * 4.2) * dt : 0;
+        s.a = held ? s.a + s.v * dt : 0;
+        return s.a;
+    };
+}
+
+function towRoof(art) {
+    const roof = $('.hp-roof', art);
+    const ropes = $$('.hp-ropes path', art);
+    const swing = makeSwing();
+    return Guide.onFrame((x, y, lift) => {
+        const { unit, size, origin } = artScale(art);
+        const held = art.dataset.r === 'air' && state.mode === 'stage';
+        const angle = swing(x, unit, held);
+        const solid = art.classList.contains('is-solid');
+        if (solid) Diorama.tow({ x: (x - origin.x) / unit, y: (y + lift - origin.y) / unit + 42 * size, size, angle, held });
+        if (!held || solid) {
+            if (roof.style.transform) roof.style.transform = '';
+            return;
+        }
+        const rope = 34 + 58 * size;
+        ropes.forEach((path, index) => {
+            const side = index ? 1 : -1;
+            path.setAttribute('d', `M${(side * 28 * size).toFixed(1)} ${(-rope).toFixed(1)}L${side * 28} -11`);
+        });
+        roof.style.transform = `translate(${((x - origin.x) / unit).toFixed(2)}px, ${((y + lift - origin.y) / unit + 42 * size).toFixed(2)}px) rotate(${angle.toFixed(2)}deg) translate(0, ${rope.toFixed(2)}px)`;
+    });
+}
+
+function bendLeaf(art, x, y) {
+    const lid = art.dataset.b === 'lid';
+    const cos = clamp((x - BOOK.x) / BOOK.reach, -1, 1);
+    const sin = Math.sqrt(1 - cos * cos);
+    const grow = lid ? 1.055 : 1;
+    const half = lid ? 33 : 30;
+    const point = (s, v) => {
+        const side = (v - .5) * 2;
+        const gy = BOOK.y + side * half;
+        const ex = BOOK.x + (x - BOOK.x) * grow + side * 12 * cos;
+        const ey = BOOK.y + (y - BOOK.y) * grow + side * half;
+        const cx = (BOOK.x + ex) / 2 + (lid ? 0 : 18 * sin);
+        const cy = (gy + ey) / 2 - (lid ? 0 : 9 + 10 * sin);
+        const m = 1 - s;
+        return `${(m * m * BOOK.x + 2 * m * s * cx + s * s * ex).toFixed(1)} ${(m * m * gy + 2 * m * s * cy + s * s * ey).toFixed(1)}`;
+    };
+    const line = (v, from, to) => Array.from({ length: 9 }, (_, i) => point(from + (to - from) * i / 8, v));
+    $('.ed-leaf__p', art).setAttribute('d', `M${line(0, 0, 1).join('L')}L${line(1, 1, 0).join('L')}z`);
+    $('.ed-leaf .ed-rows', art).setAttribute('d', lid ? '' : [.16, .32, .48, .64, .8].map((v, i) => `M${line(v, .1, .86 - i % 3 * .07).join('L')}`).join(''));
+    mark($('.ed-leaf', art), 'f', lid && cos > 0 ? 'out' : 'in');
+    $('.ed-leaf__e', art).setAttribute('transform', `matrix(${((x - BOOK.x) / BOOK.reach).toFixed(3)} ${((y - BOOK.y) / BOOK.reach).toFixed(3)} 0 1 ${BOOK.x} ${BOOK.y})`);
+}
+
+function towLeaf(art) {
+    return Guide.onFrame((x, y, lift) => {
+        if (state.mode !== 'stage') return;
+        const { b } = art.dataset;
+        const turning = ['lid', 'leaf'].includes(b);
+        const { unit, size, origin } = artScale(art);
+        const hand = { x: (x - origin.x) / unit, y: (y + lift - origin.y) / unit + 42 * size, size };
+        if (art.classList.contains('is-solid')) Diorama.tow({ ...hand, held: turning ? b : '' });
+        else if (turning) bendLeaf(art, hand.x, hand.y);
+    });
+}
+
+function turnAlone(art) {
+    const buddy = $('.ed-buddy', art);
+    const turn = art.dataset.b;
+    const start = performance.now();
+    const frame = now => {
+        const u = clamp((now - start) / 1400, 0, 1);
+        if (u === 1 || art.dataset.b !== turn || state.mode !== 'flow') {
+            buddy.style.transform = '';
+            return;
+        }
+        const e = u < .5 ? 4 * u * u * u : 1 - Math.pow(2 - 2 * u, 3) / 2;
+        const x = BOOK.x + BOOK.reach * (1 - 2 * e);
+        const y = BOOK.y - Math.sin(Math.PI * e) * 104;
+        bendLeaf(art, x, y);
+        buddy.style.transform = `translate(${x.toFixed(1)}px, ${(y + 17).toFixed(1)}px)`;
+        requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+}
+
+function towBlock(art) {
+    const block = $('.ad-ai', art);
+    const s = { r: '', at: 0, y: 112, a: 0, from: { y: 112, a: 0 } };
+    const mix = (from, to, u) => from + (to - from) * u;
+    return Guide.onFrame((x, y, lift, hands) => {
+        const { r } = art.dataset;
+        const { unit, origin, size } = artScale(art);
+        const spot = { x: (x - origin.x) / unit, foot: (y + lift - origin.y) / unit + 63 * Math.min(size, TALES.advise.size) };
+        if (state.mode !== 'stage' || r === 'on') {
+            if (block.style.transform) block.style.transform = '';
+            s.r = r;
+            Diorama.tow(state.mode === 'stage' ? spot : null);
+            return;
+        }
+        const now = performance.now();
+        if (s.r !== r) {
+            s.r = r;
+            s.at = now;
+            s.from = { y: s.y, a: s.a };
+        }
+        const t = (now - s.at) / 1000;
+        const hx = (x + hands.x - origin.x) / unit;
+        const hy = (y + hands.y - origin.y) / unit;
+        const lean = clamp((240 - hx) / 80, 0, 1) * 17;
+        const held = { a: lean, y: hy + Math.tan(lean * Math.PI / 180) * (240 - hx) };
+        if (r === 'hang') {
+            s.a = Math.sin(t * 5) * Math.min(8, t * 3.6);
+            s.y = mix(70, 122, 1 - Math.pow(1 - clamp(t / .6, 0, 1), 3)) + Math.sin(t * 3) * 1.5;
+        } else if (r === 'fall') {
+            const u = clamp(t / .34, 0, 1);
+            s.a = mix(s.from.a, held.a, u * u);
+            s.y = mix(s.from.y, held.y, u * u);
+        } else if (r === 'held') {
+            Object.assign(s, held);
+        } else if (r === 'float') {
+            s.a = s.from.a * Math.exp(-t * 6) + Math.sin(t * 7) * 1.1;
+            s.y = s.from.y + Math.sin(t * 4) * 1.3;
+        } else {
+            const u = clamp(t / .28, 0, 1);
+            s.a = mix(s.from.a, 0, u);
+            s.y = mix(s.from.y, 178, u * u);
+        }
+        Diorama.tow({ ...spot, y: s.y, a: s.a });
+        block.style.transform = `translate(240px, ${s.y.toFixed(2)}px) rotate(${s.a.toFixed(2)}deg) translate(0, -50px)`;
+    });
+}
+
+function steerTale(art, step) {
+    const scene = art.closest('.scene');
+    const tale = TALES[art.dataset.view];
+    const fresh = mark(art, 'g', step);
+    scene.dataset.pose = tale.pose[step];
+    if (state.mode !== 'stage' || state.beats[state.index].scene !== scene) return;
+    if (!state.tow && tale.tow) state.tow = tale.tow(art);
+    Guide.show(tale.icon[step] || null);
+    Guide.cap(!!(tale.cap && tale.cap[step]));
+    Guide.zoom(tale.size ? Math.min(1, tale.size / artScale(art).size) : 1);
+    if (!fresh) return;
+    if (tale.hold && tale.hold[step]) Guide.hold(tale.hold[step]);
+    const { unit, origin } = artScale(art);
+    const aim = tale.aim && tale.aim[step];
+    Guide.pose(tale.pose[step], aim ? { x: origin.x + aim[0] * unit, y: origin.y + aim[1] * unit } : null);
+    if (!tale.trip[step]) {
+        if (['cheer', 'grad'].includes(tale.pose[step])) Guide.hop();
+        return;
+    }
+    const [dur, lift, arc = 0, round = false] = tale.trip[step];
+    const spot = guideSpot(state.beats[state.index]);
+    Guide.flyTo(spot.x, spot.y, { dur, lift: lift + arc * unit, round });
+}
+
+function pop(el, frames, options) {
+    if (!reduced.matches) el.animate(frames, options);
+}
+
+function drawHelp(art, p) {
+    const odd = p % 2;
+    const crew = [
+        p < 11 ? 'away' : p < 14 ? 'idle' : p < 20 ? (odd ? 'give' : 'hold') : p < 23 ? 'idle' : 'cheer',
+        p < 12 ? 'away' : p < 14 ? 'idle' : p === 14 ? 'take' : p < 21 ? (odd ? 'hold' : 'give') : p < 23 ? 'idle' : 'cheer',
+        p < 9 ? 'away' : p < 12 ? 'idle' : p < 21 ? 'fix' : p < 23 ? 'idle' : 'cheer'
+    ];
+    $$('.hp-bot', art).filter(bot => !bot.closest('.hp-sub')).forEach(bot => mark(bot, 's', crew[+bot.style.getPropertyValue('--i')]));
+    $$('.hp-crate', art).forEach((crate, index) => {
+        const at = p - 14 - index * 2;
+        const moved = mark(crate, 'c', at < 0 ? 'truck' : ['a', 'b'][at] || 'stack');
+        if (!moved || at < 0 || at > 2) return;
+        pop(crate.firstElementChild, [
+            { transform: 'translateY(0)' },
+            { transform: 'translateY(-17px)', easing: 'cubic-bezier(.5, 0, .8, .6)' },
+            { transform: 'translateY(0)' }
+        ], { duration: 430, easing: 'cubic-bezier(.2, .5, .5, 1)' });
+    });
+    mark(art, 't', p < 7 ? 'off' : 'in');
+    if (mark(art, 'r', p < 12 ? 'truck' : p < 20 ? 'air' : 'on') && p === 20) {
+        pop($('.hp-roof__in', art), [
+            { transform: 'scale(1)' },
+            { transform: 'scale(1.07, .8)', offset: .3 },
+            { transform: 'scale(.97, 1.1)', offset: .6 },
+            { transform: 'scale(1)' }
+        ], { duration: 520, delay: 160, easing: 'ease-out' });
+    }
+    steerTale(art, p < 10 ? 'wait' : p < 13 ? 'load' : p < 14 ? 'lift' : p < 18 ? 'over' : p < 20 ? 'set' : p < 22 ? 'place' : 'rest');
+    void art.offsetWidth;
+    mark(art, 'w', p < 7 ? 'storm' : p < 21 ? 'calm' : 'sun');
+}
+
+function drawAdvise(art, p) {
+    if (mark(art, 'r', p < 5 ? 'hang' : p < 6 ? 'fall' : p < 18 ? 'held' : p < 20 ? 'float' : p < 21 ? 'drop' : 'on') && p === 20) {
+        pop($('.ad-ai__in', art), [
+            { transform: 'scale(1)' },
+            { transform: 'scale(1.035, .82)', offset: .3 },
+            { transform: 'scale(.99, 1.05)', offset: .62 },
+            { transform: 'scale(1)' }
+        ], { duration: 460, delay: 270, easing: 'ease-out' });
+        pop($('.ad-pile', art), [
+            { transform: 'scale(1)' },
+            { transform: 'scale(1.012, .93)', offset: .28 },
+            { transform: 'scale(1, 1.015)', offset: .62 },
+            { transform: 'scale(1)' }
+        ], { duration: 480, delay: 270, easing: 'ease-out' });
+    }
+    steerTale(art, p < 4 ? 'watch' : p < 7 ? 'catch' : p < 10 ? 'strain' : p < 18 ? 'lift' : p < 22 ? 'slip' : p < 24 ? 'top' : 'rest');
+    void art.offsetWidth;
+    mark(art, 'w', 'on');
+}
+
+function drawStudy(art, p) {
+    const paper = step => (art.classList.contains('is-solid') ? step : 'watch2');
+    const first = p < 2 ? 'wait' : p < 4 ? 'grab1' : p < 7 ? 'turn1' : 'watch1';
+    const second = p < 18 ? 'grab2' : p < 21 ? 'turn2' : p < 29 ? 'watch2' : p < 31 ? paper('flap') : p < 33 ? paper('open') : 'watch2';
+    steerTale(art, p < 16 ? first : p < 35 ? second : p < 37 ? 'fetch' : p < 39 ? 'award' : 'rest');
+    if (mark(art, 'b', p < 4 ? 'shut' : p < 7 ? 'lid' : p >= 18 && p < 21 ? 'leaf' : 'open') && (p === 4 || p === 18)) {
+        bendLeaf(art, BOOK.x + BOOK.reach, BOOK.y);
+        if (state.mode === 'flow') turnAlone(art);
+    }
+    mark(art, 'a', p < 7 ? '0' : p < 17 ? '1' : p < 21 ? '0' : '2');
+    const hero = $('.ed-hero', art);
+    const spot = clamp(p - 23, 0, 4);
+    if (mark(hero, 'h', String(spot)) && spot) {
+        pop(hero.firstElementChild, [
+            { transform: 'translateY(0)' },
+            { transform: 'translateY(-24px)', easing: 'cubic-bezier(.5, 0, .8, .6)' },
+            { transform: 'translateY(0)' }
+        ], { duration: 440, easing: 'cubic-bezier(.2, .5, .5, 1)' });
+    }
+    mark($('.hp-bot', hero), 's', p < 28 ? 'done' : 'cheer');
+    mark($('.ed-dip', art), 'd', p < 32 ? 'in' : p < 37 ? 'up' : 'held');
+    void art.offsetWidth;
+    mark(art, 'w', p < 5 ? 'dim' : p < 39 ? 'lit' : 'gold');
+}
+
+function playTale(art, p) {
+    if (!p) {
+        const pause = art.dataset.w ? 340 : 0;
+        art.dataset.w = 'off';
+        return pause;
+    }
+    if (state.mode === 'stage' && !art.classList.contains('is-solid')) Diorama.show(art, p);
+    TALES[art.dataset.view].draw(art, p);
+    Diorama.phase(art, p);
+    return null;
+}
+
+const ART_VIEWS = { collab: drawRoom, help: playTale, advise: playTale, study: playTale };
 
 function runArt(scene) {
     const art = $('.art[data-phases]', scene);
@@ -181,7 +496,9 @@ function runArt(scene) {
         until: el.dataset.until,
         on: el.dataset.on ? el.dataset.on.split(' ').map(Number) : []
     }));
+    const beat = +art.dataset.ms || 900;
     let phase = reduced.matches ? total - 1 : 0;
+    if (state.mode === 'stage') Diorama.show(art);
     const apply = () => {
         art.style.setProperty('--p', phase);
         items.forEach(item => {
@@ -189,77 +506,34 @@ function runArt(scene) {
             const on = ranged ? (item.at === undefined || phase >= +item.at) && (item.until === undefined || phase < +item.until) : item.on.includes(phase);
             item.el.classList.toggle('on', on);
         });
-        if (view) view(art, phase);
+        const rest = view ? view(art, phase) : null;
+        state.arts.set(scene, reduced.matches ? 0 : setTimeout(next, rest ?? beat));
     };
-    apply();
-    const timer = reduced.matches ? 0 : setInterval(() => {
+    const next = () => {
         phase = (phase + 1) % total;
         apply();
-    }, +art.dataset.ms || 900);
-    state.arts.set(scene, timer);
+    };
+    apply();
 }
 
 function stopArt(scene) {
     if (!state.arts.has(scene)) return;
-    clearInterval(state.arts.get(scene));
+    clearTimeout(state.arts.get(scene));
     state.arts.delete(scene);
+    if (state.tow) state.tow();
+    state.tow = null;
+    Diorama.hide();
+    Guide.show(null);
+    Guide.cap(false);
+    Guide.zoom(1);
 }
 
-function runCounters(scene) {
-    $$('[data-count]', scene).forEach(el => {
-        const end = +el.dataset.count;
-        if (reduced.matches) {
-            el.textContent = end;
-            return;
-        }
-        const start = performance.now() + 420;
-        const run = el.dataset.run = (+el.dataset.run || 0) + 1;
-        el.textContent = 0;
-        const tick = now => {
-            if (+el.dataset.run !== run) return;
-            const k = clamp((now - start) / 1000, 0, 1);
-            const alive = state.mode === 'flow' || scene.classList.contains('is-active');
-            el.textContent = alive ? Math.round(end * (1 - Math.pow(1 - k, 3))) : end;
-            if (k < 1 && alive) requestAnimationFrame(tick);
-        };
-        requestAnimationFrame(tick);
+function fillYears() {
+    const now = new Date();
+    $$('[data-years]').forEach(el => {
+        const [year, month] = el.dataset.years.split('-').map(Number);
+        el.textContent = Math.floor(((now.getFullYear() - year) * 12 + now.getMonth() + 1 - month) / 12);
     });
-}
-
-function placeTab() {
-    const tab = $('.tab[aria-selected="true"]');
-    const box = tab.parentElement;
-    box.style.setProperty('--tx', tab.offsetLeft + 'px');
-    box.style.setProperty('--tw', tab.offsetWidth + 'px');
-}
-
-function initTabs() {
-    const tabs = $$('.tab');
-    const panels = $$('.tabpanel');
-    const box = $('.toolbox');
-    state.selectTab = (name, user) => {
-        tabs.forEach(tab => tab.setAttribute('aria-selected', tab.dataset.tab === name));
-        panels.forEach(panel => panel.classList.toggle('is-on', panel.dataset.panel === name));
-        placeTab();
-        if (user) box.classList.add('is-manual');
-    };
-    $('.tabpanels').addEventListener('animationend', event => {
-        if (event.animationName !== 'drawer' || reduced.matches) return;
-        const current = tabs.findIndex(tab => tab.getAttribute('aria-selected') === 'true');
-        state.selectTab(tabs[(current + 1) % tabs.length].dataset.tab);
-    });
-    tabs.forEach((tab, index) => {
-        tab.addEventListener('click', () => state.selectTab(tab.dataset.tab, true));
-        tab.addEventListener('keydown', event => {
-            if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
-            event.preventDefault();
-            event.stopPropagation();
-            const next = tabs[(index + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
-            next.focus();
-            state.selectTab(next.dataset.tab, true);
-        });
-    });
-    placeTab();
 }
 
 function initTokens() {
@@ -271,15 +545,33 @@ function initTokens() {
     });
 }
 
+function playGame(on) {
+    const art = $('.art--game');
+    const video = $('video', art);
+    if (!on) {
+        video.pause();
+        Diorama.hide();
+        return;
+    }
+    video.muted = true;
+    if (!reduced.matches) video.play().catch(() => {});
+    if (state.mode === 'stage' && Diorama.show(art)) Diorama.phase(art, 1);
+}
+
 function enterScene(scene) {
+    readyTale(scene);
+    if (scene.id === 'project') playGame(true);
+    if (scene.id === 'toolbox') $('.handset video').preload = 'auto';
+    if (scene.id === 'toolbox') Globe.run(state.mode === 'stage');
     state.tilt = $('.art, .tokens', scene);
-    runCounters(scene);
     setTimeout(() => {
         if (scene.classList.contains('is-active')) runArt(scene);
     }, 480);
 }
 
 function leaveScene(scene) {
+    if (scene.id === 'project') playGame(false);
+    if (scene.id === 'toolbox') Globe.run(false);
     stopArt(scene);
 }
 
@@ -326,21 +618,8 @@ function showStep(scene, step, dir) {
     next.classList.add('is-on');
 }
 
-function updateRoute() {
-    const beat = state.beats[state.index];
-    const chapter = state.chapters.indexOf(beat.chapter);
-    const siblings = state.beats.filter(item => item.chapter === beat.chapter);
-    $$('#stations li').forEach((li, index) => {
-        li.classList.toggle('is-active', index === chapter);
-        li.classList.toggle('is-past', index < chapter);
-        if (index === chapter) li.firstElementChild.setAttribute('aria-current', 'step');
-        else li.firstElementChild.removeAttribute('aria-current');
-    });
-    $('#routeName').innerHTML = text(`chapter.${beat.chapter}`);
-    $('#routeCount').textContent = siblings.length > 1 ? `${siblings.indexOf(beat) + 1}/${siblings.length}` : '';
-    $('#prevBtn').disabled = state.index === 0;
-    $('#nextBtn').disabled = state.index === state.beats.length - 1;
-    document.body.dataset.chapter = beat.chapter;
+function markChapter() {
+    document.body.dataset.chapter = state.beats[state.index].chapter;
     $('.backdrop').style.setProperty('--prog', state.index);
 }
 
@@ -389,6 +668,14 @@ function aimSpot(beat) {
     return { x: origin.x + target.offsetWidth * .5, y: origin.y + target.offsetHeight * .55 };
 }
 
+function textSpot(beat) {
+    const title = $('.title', beat.scene);
+    const lede = $('.lede', beat.scene);
+    const from = layoutPoint(title);
+    const to = layoutPoint(lede);
+    return { x: from.x, y: from.y, w: Math.max(title.offsetWidth, lede.offsetWidth), h: to.y + lede.offsetHeight - from.y };
+}
+
 function hush() {
     clearInterval(state.typing);
     $('#guideBubble').classList.remove('is-on');
@@ -404,9 +691,7 @@ function say(key, scene) {
     const origin = home ? layoutPoint(home) : { x: 0 };
     const min = home ? Math.max(12, origin.x - 12) : 12;
     const max = home ? Math.min(width - 12, origin.x + home.offsetWidth + 12) : width - 12;
-    const stamp = key + state.lang;
-    const typed = state.said === stamp || reduced.matches;
-    state.said = stamp;
+    const typed = reduced.matches;
     clearInterval(state.typing);
     bubble.textContent = '';
     const letters = [...plain(text(key))].map(char => {
@@ -487,8 +772,7 @@ function moveGuide(instant) {
     flight.then(() => {
         if (token !== state.token) return;
         const pose = holder.dataset.pose || 'idle';
-        Guide.pose(pose, pose === 'point' ? aimSpot(beat) : null);
-        if (holder.dataset.say) say(holder.dataset.say, beat.scene);
+        Guide.pose(pose, pose === 'point' ? aimSpot(beat) : pose === 'note' ? textSpot(beat) : null);
         if (beat.scene.id === 'contact' && !instant) celebrate();
     });
 }
@@ -501,7 +785,6 @@ function go(target) {
     const now = performance.now();
     root.classList.toggle('rush', now - state.stamp < 600);
     state.stamp = now;
-    state.said = '';
     clearTimeout(state.rush);
     state.rush = setTimeout(() => root.classList.remove('rush'), 600);
     const from = state.beats[state.index];
@@ -515,10 +798,10 @@ function go(target) {
     } else {
         showStep(to.scene, to.step, dir);
     }
-    updateRoute();
+    markChapter();
     writeHash();
     moveGuide();
-    Env.go(index);
+    Env.go(state.beats[index].place);
 }
 
 function paint() {
@@ -530,8 +813,8 @@ function paint() {
     });
     if (beat.scene.dataset.steps) showStep(beat.scene, beat.step, 1);
     enterScene(beat.scene);
-    updateRoute();
-    Env.go(state.index, true);
+    markChapter();
+    Env.go(state.beats[state.index].place, true);
 }
 
 function runIntro() {
@@ -589,12 +872,14 @@ function initFlow() {
         entries.forEach(entry => {
             if (!entry.isIntersecting) return;
             entry.target.classList.add('is-active');
-            runCounters(entry.target);
             runArt(entry.target);
             seen.unobserve(entry.target);
         });
     }, { threshold: .18 });
     $$('.scene').forEach(scene => seen.observe(scene));
+    new IntersectionObserver(([entry]) => {
+        if (state.mode === 'flow') playGame(entry.isIntersecting);
+    }, { threshold: .3 }).observe($('.handset'));
 }
 
 function setMode(mode) {
@@ -604,6 +889,8 @@ function setMode(mode) {
     if (mode === 'flow') {
         endIntro();
         hush();
+        Diorama.release();
+        Globe.run(false);
         initFlow();
         state.beats[state.index].scene.scrollIntoView();
         return;
@@ -614,16 +901,11 @@ function setMode(mode) {
 }
 
 function initNav() {
-    $('#prevBtn').addEventListener('click', () => go(state.index - 1));
-    $('#nextBtn').addEventListener('click', () => go(state.index + 1));
     $('#guideHit').addEventListener('click', () => go(state.index === state.beats.length - 1 ? 0 : state.index + 1));
     $('#restart').addEventListener('click', () => go(0));
     $('#brand').addEventListener('click', () => {
         if (state.mode === 'stage') go(0);
         else window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-    $$('#stations [data-go]').forEach(button => {
-        button.addEventListener('click', () => go(state.beats.findIndex(beat => beat.chapter === button.dataset.go)));
     });
     window.addEventListener('hashchange', () => go(readHash()));
 }
@@ -672,7 +954,7 @@ function initInput() {
     });
 
     window.addEventListener('touchstart', event => {
-        touch = event.touches.length === 1 && !event.target.closest('.tabs') ? { x: event.touches[0].clientX, y: event.touches[0].clientY, at: performance.now() } : null;
+        touch = event.touches.length === 1 ? { ball: !!event.target.closest('.globe'), x: event.touches[0].clientX, y: event.touches[0].clientY, at: performance.now() } : null;
     }, { passive: true });
 
     window.addEventListener('touchend', event => {
@@ -681,8 +963,9 @@ function initInput() {
         const dx = point.clientX - touch.x;
         const dy = point.clientY - touch.y;
         const quick = performance.now() - touch.at < 900;
+        const { ball } = touch;
         touch = null;
-        if (!quick || Math.max(Math.abs(dx), Math.abs(dy)) < 46) return;
+        if (!quick || (ball && Math.abs(dx) > Math.abs(dy) * .8) || Math.max(Math.abs(dx), Math.abs(dy)) < 46) return;
         const forward = Math.abs(dy) > Math.abs(dx) ? dy < 0 : dx < 0;
         go(state.index + (forward ? 1 : -1));
     }, { passive: true });
@@ -711,6 +994,7 @@ function initPointer() {
                 state.tilt.style.setProperty('--my', my.toFixed(3));
             }
             Env.point(mx, my);
+            Diorama.point(mx, my);
         });
     }, { passive: true });
 }
@@ -721,12 +1005,40 @@ function initGuide() {
     Guide.calm(reduced.matches);
 }
 
+function raiseTale(three) {
+    const idle = cb => (window.requestIdleCallback ? requestIdleCallback(cb, { timeout: 150 }) : setTimeout(cb, 60));
+    const near = view => state.beats[state.index].scene.querySelector(`.art--${view}`);
+    const views = ['game', 'help', 'advise', 'study'];
+    const start = () => idle(() => {
+        if (state.intro) {
+            setTimeout(start, 600);
+            return;
+        }
+        const order = views.slice().sort((a, b) => !!near(b) - !!near(a));
+        Diorama.init(three, idle, order, view => {
+            if (state.mode !== 'stage' || !near(view)) return;
+            if (view === 'game') {
+                playGame(true);
+                return;
+            }
+            const { scene } = state.beats[state.index];
+            if (!state.arts.has(scene) || !reduced.matches) return;
+            stopArt(scene);
+            readyTale(scene);
+            runArt(scene);
+        });
+    });
+    setTimeout(start, views.some(near) ? 0 : 1500);
+}
+
 function initEnv() {
     Env.calm(reduced.matches);
-    Env.init($('#env'), state.beats.length).then(ok => {
-        if (!ok) return;
-        Env.go(state.index, true);
+    Diorama.calm(reduced.matches);
+    Env.init($('#env'), state.places).then(three => {
+        if (!three) return;
+        Env.go(state.beats[state.index].place, true);
         root.classList.add('has-env');
+        raiseTale(three);
     });
 }
 
@@ -738,7 +1050,6 @@ function initResize() {
             const mode = window.innerHeight < 540 || window.innerWidth < 300 || (window.innerWidth <= 860 && window.innerHeight < 600) ? 'flow' : 'stage';
             if (mode !== state.mode) setMode(mode);
             Guide.size(botSize());
-            placeTab();
             if (state.mode === 'stage' && !state.intro) moveGuide(true);
         }, 140);
     });
@@ -762,7 +1073,8 @@ document.addEventListener('DOMContentLoaded', () => {
     initBeats();
     initName();
     initI18n();
-    initTabs();
+    Globe.calm(reduced.matches);
+    Globe.init($('.globe'));
     initTokens();
     initNav();
     initInput();
