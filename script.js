@@ -16,7 +16,11 @@ const state = {
     arts: new Map(),
     watch: [],
     width: 0,
-    tow: null
+    tow: null,
+    raising: false,
+    raise: null,
+    fuse: 0,
+    due: null
 };
 
 const $ = (selector, scope = document) => scope.querySelector(selector);
@@ -480,9 +484,9 @@ function playTale(art, p) {
     if (!p) {
         const pause = art.dataset.w ? 340 : 0;
         art.dataset.w = 'off';
+        if (state.mode === 'stage' && !art.classList.contains('is-solid')) Diorama.show(art);
         return pause;
     }
-    if (state.mode === 'stage' && !art.classList.contains('is-solid')) Diorama.show(art, p);
     TALES[art.dataset.view].draw(art, p);
     Diorama.phase(art, p);
     return null;
@@ -493,6 +497,10 @@ const ART_VIEWS = { collab: drawRoom, help: playTale, advise: playTale, study: p
 function runArt(scene) {
     const art = $('.art[data-phases]', scene);
     if (!art || state.arts.has(scene)) return;
+    if (holdBack(art)) {
+        state.due = scene;
+        return;
+    }
     const total = +art.dataset.phases;
     const view = ART_VIEWS[art.dataset.view];
     const items = $$('[data-at], [data-until], [data-on]', art).map(el => ({
@@ -519,6 +527,29 @@ function runArt(scene) {
         apply();
     };
     apply();
+}
+
+const SOLIDS = ['game', 'help', 'advise', 'study'];
+
+function holdBack(art) {
+    const { view } = art.dataset;
+    if (state.mode !== 'stage' || !state.raising || !SOLIDS.includes(view) || Diorama.ready(view)) return false;
+    if (state.raise) state.raise();
+    if (!state.fuse) state.fuse = setTimeout(land, 8000);
+    const tale = TALES[view];
+    if (tale && tale.size) Guide.zoom(Math.min(1, tale.size / artScale(art).size));
+    return true;
+}
+
+function land() {
+    clearTimeout(state.fuse);
+    state.fuse = 0;
+    if (!state.raising) return;
+    state.raising = false;
+    root.classList.remove('is-raising');
+    const { scene } = state.beats[state.index];
+    if (state.mode === 'stage' && state.due === scene) runArt(scene);
+    state.due = null;
 }
 
 function stopArt(scene) {
@@ -560,6 +591,7 @@ function playGame(on) {
     }
     video.muted = true;
     if (!reduced.matches) video.play().catch(() => {});
+    if (holdBack(art)) return;
     if (state.mode === 'stage' && Diorama.show(art)) Diorama.phase(art, 1);
 }
 
@@ -577,6 +609,12 @@ function enterScene(scene) {
 function leaveScene(scene) {
     if (scene.id === 'project') playGame(false);
     if (scene.id === 'toolbox') Globe.run(false);
+    clearTimeout(state.fuse);
+    state.fuse = 0;
+    if (state.due === scene) {
+        state.due = null;
+        Guide.zoom(1);
+    }
     stopArt(scene);
 }
 
@@ -1038,37 +1076,56 @@ function initGuide() {
 }
 
 function raiseTale(three) {
-    const idle = cb => (window.requestIdleCallback ? requestIdleCallback(cb, { timeout: 150 }) : setTimeout(cb, 60));
     const near = view => state.beats[state.index].scene.querySelector(`.art--${view}`);
-    const views = ['game', 'help', 'advise', 'study'];
+    const wanted = () => state.mode === 'stage' && SOLIDS.some(view => near(view) && !Diorama.ready(view));
+    const idle = cb => (wanted() || !window.requestIdleCallback ? setTimeout(cb, 0) : requestIdleCallback(cb, { timeout: 150 }));
+    const far = view => Math.abs(state.beats.findIndex(({ scene }) => scene.querySelector(`.art--${view}`)) - state.index);
+    const pick = left => left.reduce((best, view) => (far(view) < far(best) ? view : best));
+    let begun = false;
     const start = () => idle(() => {
+        if (begun) return;
         if (state.intro) {
             setTimeout(start, 600);
             return;
         }
-        const order = views.slice().sort((a, b) => !!near(b) - !!near(a));
+        begun = true;
         Diorama.hands(Guide.touch);
-        Diorama.init(three, idle, order, view => {
+        Diorama.init(three, idle, pick, view => {
+            if (near(view)) {
+                clearTimeout(state.fuse);
+                state.fuse = 0;
+            }
             if (state.mode !== 'stage' || !near(view)) return;
             if (view === 'game') {
                 playGame(true);
                 return;
             }
             const { scene } = state.beats[state.index];
+            if (state.due === scene) {
+                state.due = null;
+                runArt(scene);
+                return;
+            }
             if (!state.arts.has(scene) || !reduced.matches) return;
             stopArt(scene);
             readyTale(scene);
             runArt(scene);
-        });
+        }).then(land);
     });
-    setTimeout(start, views.some(near) ? 0 : 1500);
+    state.raise = start;
+    setTimeout(start, wanted() ? 0 : 1500);
 }
 
 function initEnv() {
     Env.calm(reduced.matches);
     Diorama.calm(reduced.matches);
+    state.raising = true;
+    root.classList.add('is-raising');
     Env.init($('#env'), state.places).then(three => {
-        if (!three) return;
+        if (!three) {
+            land();
+            return;
+        }
         if (state.mode === 'stage') travel(true);
         root.classList.add('has-env');
         raiseTale(three);

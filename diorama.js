@@ -24,8 +24,10 @@ const Diorama = (() => {
         game: { ms: 500, eye: Phone.eye, side: Phone.side }
     };
 
+    const ROPE = { pay: 11.1, hook: 12.4, free: 20, home: 21.3 };
     const s = {
         shades: [],
+        hooks: [],
         T: null,
         ok: false,
         ready: {},
@@ -659,11 +661,11 @@ const Diorama = (() => {
         k.sling.add(k.roof);
         k.ropes = [0, 1, 2, 3].map(() => {
             const rope = new T.Mesh(new T.CylinderGeometry(.075, .075, 1, 6), k.rope);
-            k.sling.add(rope);
+            rope.visible = false;
             return rope;
         });
         k.blot = blot();
-        s.scene.add(k.sun, k.sling, k.blot, ...k.crates, ...k.kin, ...k.clouds);
+        s.scene.add(k.sun, k.sling, ...k.ropes, k.blot, ...k.crates, ...k.kin, ...k.clouds);
         const stone = join([part(ball(.24, 8), '#dfedf6', .055)]);
         k.hail = swarm(stone, 46, k.frost);
         k.ice = swarm(stone, 30, k.frost);
@@ -718,6 +720,28 @@ const Diorama = (() => {
         item.updateMatrixWorld();
     }
 
+    function poseRopes(t) {
+        const k = s.kit;
+        const T = s.T;
+        const ends = s.grip && s.grip.ends;
+        const paid = soft(ramp(t, ROPE.pay, ROPE.hook)) * (1 - soft(ramp(t, ROPE.free, ROPE.home)));
+        const fan = soft(ramp(paid, .45, 1));
+        const up = new T.Vector3(0, 1, 0);
+        k.sling.updateMatrixWorld(true);
+        k.ropes.forEach((rope, i) => {
+            rope.visible = Boolean(ends) && paid > .01;
+            const corner = new T.Vector3(i % 2 ? 3.1 : -3.1, 1.75, i < 2 ? 1.9 : -1.9).applyMatrix4(k.roof.matrixWorld);
+            if (t < ROPE.free) s.hooks[i] = corner;
+            if (!rope.visible) return;
+            const from = new T.Vector3(wx(ends[i % 2].x), wy(ends[i % 2].y), 0);
+            const line = (s.hooks[i] || corner).clone().sub(from);
+            const dir = new T.Vector3(0, line.y, 0).lerp(line, fan).multiplyScalar(paid);
+            rope.position.copy(from).addScaledVector(dir, .5);
+            rope.scale.set(1, dir.length(), 1);
+            rope.quaternion.setFromUnitVectors(up, dir.normalize());
+        });
+    }
+
     function poseRoof(t) {
         const k = s.kit;
         const T = s.T;
@@ -738,31 +762,19 @@ const Diorama = (() => {
         k.sling.position.set(0, 0, 0);
         k.sling.rotation.set(0, 0, 0);
         k.roof.rotation.set(0, turn, t < 12 ? k.truck.rotation.z : 0, 'YXZ');
-        k.ropes.forEach(rope => { rope.visible = air; });
         if (hand) {
-            const blend = soft(ramp(t, 12, 12.7));
+            const blend = soft(ramp(t, ROPE.hook, 13));
             k.sling.position.set(mix(load.x, hand.x, blend), mix(load.y + hand.rope, hand.y, blend), 0);
             k.sling.rotation.z = hand.a * blend;
             k.roof.position.set(0, -hand.rope, 0);
             s.drop = { x: k.sling.position.x + Math.sin(k.sling.rotation.z) * hand.rope, y: k.sling.position.y - Math.cos(k.sling.rotation.z) * hand.rope };
-            const up = new T.Vector3(0, 1, 0);
-            const back = new T.Vector3(0, 0, 1);
-            k.ropes.forEach((rope, i) => {
-                const side = i % 2 ? 1 : -1;
-                const end = grip && grip.ends[i % 2];
-                const from = end ? new T.Vector3(wx(end.x), wy(end.y), 0).sub(k.sling.position).applyAxisAngle(back, -k.sling.rotation.z) : new T.Vector3(side * 2.8 * hand.size, 0, 0);
-                const to = new T.Vector3(side * 3.1, 1.75, i < 2 ? 1.9 : -1.9).applyAxisAngle(up, turn).add(k.roof.position);
-                const dir = to.clone().sub(from);
-                rope.position.copy(from).addScaledVector(dir, .5);
-                rope.scale.set(1, dir.length(), 1);
-                rope.quaternion.setFromUnitVectors(up, dir.normalize());
-            });
         } else if (t >= 20 && s.drop && t < 20.5) {
             const u = ramp(t, 20, 20.5);
             k.roof.position.set(mix(s.drop.x, rest.x, soft(u)), mix(s.drop.y, rest.y, u * u), 0);
         } else {
             k.roof.position.copy(seat);
         }
+        poseRopes(t);
         const beat = ramp(t, 20.5, 22.4);
         const press = beat > 0 && beat < 1 ? Math.sin(beat * Math.PI * 4) * Math.pow(1 - beat, 2) * .2 : 0;
         k.sling.visible = t > 6.8;
@@ -1156,7 +1168,7 @@ const Diorama = (() => {
     }
 
     return {
-        init(T, idle, order, done) {
+        init(T, idle, pick, done) {
             s.T = T;
             const run = steps => new Promise((resolve, reject) => {
                 const next = () => {
@@ -1195,11 +1207,18 @@ const Diorama = (() => {
             s.ok = true;
             const plans = { help: BUILD };
             Object.entries(SETS).forEach(([view, set]) => { plans[view] = [() => set.start(TOOLS)].concat(set.BUILD); });
-            return run([stage].concat(order.flatMap(view => plans[view].concat(() => settle(view), () => done(view))))).catch(error => {
+            const left = Object.keys(plans);
+            const march = () => {
+                if (!left.length) return true;
+                const [view] = left.splice(left.indexOf(pick(left)), 1);
+                return run(plans[view].concat(() => settle(view), () => done(view))).then(march);
+            };
+            return run([stage]).then(march).catch(error => {
                 console.warn(error);
                 return false;
             });
         },
+        ready(view) { return s.ok && Boolean(s.ready[view]); },
         show(art, at = 1) {
             if (!s.ok || !art || !s.ready[art.dataset.view]) return false;
             if (s.art !== art) {

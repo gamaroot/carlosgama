@@ -11,7 +11,7 @@ const Globe = (() => {
         r: 0,
         run: 0,
         last: 0,
-        born: 0,
+        age: 0,
         yaw: 0,
         lean: LEAN,
         spin: DRIFT,
@@ -49,15 +49,16 @@ const Globe = (() => {
     function place(grow) {
         const middle = s.box.getBoundingClientRect();
         const room = Math.min(middle.left + middle.right, window.innerWidth * 2 - middle.left - middle.right) / 2 - 8;
+        const swell = .8 + grow * .2;
         let best = null;
         let most = -9;
         s.words.forEach(word => {
             const at = turn(word.x, word.y, word.z);
             const near = clamp((at.z + .35) / 1.1, 0, 1);
             const { style } = word.el;
-            const size = at.zoom * (.55 + grow * .45);
+            const size = at.zoom * swell;
             const edge = Math.max(0, room - word.el.offsetWidth * size / 2);
-            style.transform = `translate(-50%, -50%) translate3d(${clamp(at.x * s.r * grow, -edge, edge).toFixed(1)}px, ${(-at.y * s.r * grow).toFixed(1)}px, 0) scale(${size.toFixed(3)})`;
+            style.transform = `translate(-50%, -50%) translate3d(${clamp(at.x * s.r * swell, -edge, edge).toFixed(1)}px, ${(-at.y * s.r * swell).toFixed(1)}px, 0) scale(${size.toFixed(3)})`;
             style.opacity = ((.07 + near * near * .93) * grow).toFixed(3);
             style.zIndex = Math.round(at.z * 50) + 60;
             word.near = at.z;
@@ -79,7 +80,8 @@ const Globe = (() => {
         const dt = Math.min(.05, (now - s.last) / 1000 || .016);
         s.last = now;
         fit();
-        const age = (now - s.born) / 1000;
+        s.age += dt;
+        const { age } = s;
         const grow = s.calm ? 1 : 1 - Math.pow(1 - clamp(age / 1.1, 0, 1), 4);
         if (s.aim) {
             const k = 1 - Math.exp(-dt * 7);
@@ -149,7 +151,7 @@ const Globe = (() => {
             s.run = 0;
             s.grab = null;
             if (!on) return;
-            s.born = performance.now();
+            s.age = 0;
             s.last = 0;
             s.yaw = s.calm ? 0 : -1.5;
             s.lean = LEAN;

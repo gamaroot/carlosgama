@@ -845,6 +845,7 @@ kbd {
     top: 0;
     font-size: calc(var(--ball) * .05);
     text-shadow: 0 0 .22em #fef6e6, 0 0 .22em #fef6e6, 0 0 .5em #fef6e6;
+    opacity: 0;
     transition: color .35s var(--ease);
     will-change: transform, opacity;
 }
@@ -1358,10 +1359,12 @@ kbd {
 .art--help { --go: cubic-bezier(.2, .75, .3, 1); }
 .art--help[data-t="off"] { --drive: -150px; }
 .tale { transition: opacity .32s var(--ease); }
+.stage :is(.art--tale, .art--game) { transition: opacity .5s var(--ease), transform .6s var(--ease-out); }
+.stage.is-raising :is(.art--tale, .art--game):not(.is-solid) { opacity: 0; transition: none; }
 .js .art--tale:not([data-w]) .tale, .art--tale[data-w="off"] .tale { opacity: 0; }
 .art__solid { position: absolute; pointer-events: none; transition: opacity .32s var(--ease); }
 .art--tale:not([data-w]) .art__solid, .art--tale[data-w="off"] .art__solid { opacity: 0; }
-.is-solid .tale > :not(:first-child, clipPath, [clip-path]), .is-solid .ad-axis { display: none; }
+.is-solid .tale > :not(:first-child, clipPath, [clip-path]), .is-solid .ad > :first-child { display: none; }
 .is-solid :is(.hp-sun__c, .hp-sun__l) { display: none; }
 .is-solid .hp-sun { transition: none; }
 .is-solid .ed > :is(g:has(> .ed-sun), .ed-halo, .ed-ray) { display: inline; }
@@ -1440,11 +1443,11 @@ kbd {
 .art--help[data-r="air"][data-g="lift"] .hp-roof { transform: translate(53px, 172px); transition-duration: .7s; }
 .art--help[data-r="air"][data-g="set"] .hp-roof { transform: translate(334px, 205px); transition-duration: .8s; }
 .stage .art--help[data-r="air"] .hp-roof { transition: none; }
-.hp-ropes { opacity: 0; }
-.hp-ropes path { stroke: #8a6f4d; stroke-width: 1.8; }
-.art--help[data-r="air"] .hp-ropes { opacity: 1; }
+.hp-ropes path { stroke: #8a6f4d; stroke-width: 1.8; stroke-linecap: butt; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset .45s var(--ease), opacity .12s linear .33s; }
+.art--help[data-r="air"] .hp-ropes path { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset .5s var(--ease), opacity .12s linear; }
 .hp-sub { display: none; }
-.flow .art--help[data-r="air"] .hp-sub { display: inline; }
+.flow .hp-sub { display: inline; opacity: 0; transition: opacity .4s var(--ease); }
+.flow .art--help[data-r="air"] .hp-sub { opacity: 1; }
 .hp-foot { fill: var(--ink-2); stroke: none; }
 .hp-jet { fill: #f8c06a; stroke: none; transform-box: fill-box; transform-origin: 50% 0; animation: hp-jet .12s linear infinite alternate; }
 .hp-tool path { stroke: #8a6f4d; stroke-width: 2.6; }
@@ -1477,7 +1480,6 @@ kbd {
 .hp-dust circle { fill: #fff6e2; stroke: #c9b07c; stroke-width: 1; opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; }
 .hp-dust.on circle { animation: hp-dust .8s ease-out .2s both; }
 
-.ad-axis { stroke: #ddd6c6; stroke-width: 3; }
 .ad-brick { transform: translateY(20px) scale(.7); transform-origin: 0 34px; opacity: 0; transition: transform .2s var(--ease), opacity .2s var(--ease); }
 .ad-brick.on { transform: none; opacity: 1; transition: transform .55s var(--spring) var(--d, 0s), opacity .16s var(--ease) var(--d, 0s); }
 .ad-pile { transform-origin: 240px 262px; }
