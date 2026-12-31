@@ -37,7 +37,7 @@ Google Fonts (Oswald, Montserrat) and three.js r160 (jsDelivr) load from the net
 
 Script order matters: `translations.js`, `sky.js`, `palm.js`, `harbour.js`, `traffic.js`, `env.js`, `popup.js`, `pyramid.js`, `phone.js`, `diorama.js`, `globe.js`, `robot.js`, `script.js` (plain scripts sharing globals).
 
-`index.html` loads the stylesheet and the thirteen scripts with a `?v=N` suffix (58 today). Raise N on all fourteen together whenever any of them changes. Browsers revalidate the page but reuse cached scripts and styles for a day or more, so without a new N a returning visitor runs old scripts against new markup and gets a blank stage (this happened when the bottom navigation bar was removed).
+`index.html` loads the stylesheet and the thirteen scripts with a `?v=N` suffix (59 today). Raise N on all fourteen together whenever any of them changes. Browsers revalidate the page but reuse cached scripts and styles for a day or more, so without a new N a returning visitor runs old scripts against new markup and gets a blank stage (this happened when the bottom navigation bar was removed).
 
 ## Architecture
 
