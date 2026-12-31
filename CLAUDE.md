@@ -37,7 +37,7 @@ Google Fonts (Oswald, Montserrat) and three.js r160 (jsDelivr) load from the net
 
 Script order matters: `translations.js`, `sky.js`, `palm.js`, `harbour.js`, `traffic.js`, `env.js`, `popup.js`, `pyramid.js`, `phone.js`, `diorama.js`, `globe.js`, `robot.js`, `script.js` (plain scripts sharing globals).
 
-`index.html` loads the stylesheet and the thirteen scripts with a `?v=N` suffix (60 today). Raise N on all fourteen together whenever any of them changes. Browsers revalidate the page but reuse cached scripts and styles for a day or more, so without a new N a returning visitor runs old scripts against new markup and gets a blank stage (this happened when the bottom navigation bar was removed).
+`index.html` loads the stylesheet and the thirteen scripts with a `?v=N` suffix (61 today). Raise N on all fourteen together whenever any of them changes. Browsers revalidate the page but reuse cached scripts and styles for a day or more, so without a new N a returning visitor runs old scripts against new markup and gets a blank stage (this happened when the bottom navigation bar was removed).
 
 ## Architecture
 
@@ -97,7 +97,7 @@ By request, real gameplay on a 3D phone, like a store video, with no chips, no l
 
 The art is a real 3D pop-up book (`popup.js`, see "Stories in 3D"); the SVG drawing described here is its fallback and follows the same steps.
 
-Label, one sentence and two `.study` entries (degree, school and years, grade or status) in the text column; every country name in Experience, Volunteering and Education carries its flag on the right (`.flag`, slightly faded, by request); the art is a story, `TALES.study`, built like the two volunteering ones (see "Volunteering" for the engine). The guide opens a large book with one hand and light comes out of it, the Brazil spread pops up (a page printed as a circuit board with a chip and memory modules, a computer, and Rio behind it: bay, Corcovado, Sugarloaf with its cable car, palms), the guide turns the page, the Canada spread pops up (a lawn with maple trees, a small brick level that a mini robot climbs, and the Toronto skyline behind the lake), then a diploma rises from the book, the guide takes it and a graduation cap drops on its head. The bachelor's degree is incomplete, so nothing on the Brazil spread may suggest a graduation.
+Label, one sentence and three `.study` entries (degree, school and years, grade or status; EPCAR has no years or status because the owner has not given them, do not guess) in the text column; every country name in Experience, Volunteering and Education carries its flag on the right (`.flag`, slightly faded, by request); the art is a story, `TALES.study`, built like the two volunteering ones (see "Volunteering" for the engine). The guide opens a large book with one hand and light comes out of it, the Brazil spread pops up (a page printed as a circuit board with a chip and memory modules, a computer, and Rio behind it: bay, Corcovado, Sugarloaf with its cable car, palms), the guide turns the page, the Canada spread pops up (a lawn with maple trees, a small brick level that a mini robot climbs, and the Toronto skyline behind the lake), then a diploma rises from the book, the guide takes it and a graduation cap drops on its head. The bachelor's degree is incomplete, so nothing on the Brazil spread may suggest a graduation.
 
 - `data-b` is the state of the book (`shut`, `lid`, `leaf`, `open`), `data-a` the spread that stands up (0, 1, 2), `data-w` the light (`dim`, `lit`, `gold`). The orange bar of the matching `.study` entry follows `data-a` through `:has()`.
 - The SVG drawing is a paper pop-up built in layers from back to front, every piece folding up from its own line on the page (`transform-origin` on `.ed-pop`). Depth comes from a second, darker side on each solid and a soft shadow (`.ed-cast`); there are no loose props around the book and no floating symbols. By request there is no confetti, no country ribbon on the book, no gamepad sign on the wall, and the tree crowns are plain (one tone and one shadow, no circles, no leaf shapes, no falling leaves); do not bring them back.
@@ -204,7 +204,7 @@ Paper theme for cards and flow mode: cream `--paper`, ink `--ink`, orange `--ora
 
 Desktop has its own short-height tiers (`min-width: 861px`): ≤ 800 px tightens the contact scene, ≤ 700 px shrinks the robot, ≤ 600 px caps the art panel so the robot clears the EN/FR switch and hides the contact restart button.
 
-Phone layout is tiered by viewport height inside `max-width: 860px`: ≤ 724 px hides journey bullets and the Skills lede; ≤ 660 px shrinks the robot; < 600 px switches to `flow`.
+Phone layout is tiered by viewport height inside `max-width: 860px`: ≤ 724 px hides journey bullets and the sentences of Skills and Education, and tightens the Education entries; ≤ 660 px shrinks the robot; < 600 px switches to `flow`.
 
 ## Content order
 

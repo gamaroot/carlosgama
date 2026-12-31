@@ -905,6 +905,7 @@ kbd {
 }
 
 .study h2 {
+    text-wrap: balance;
     font: 700 clamp(16px, 1.5vw, 20px)/1.25 var(--font-t);
     letter-spacing: -.01em;
 }
@@ -2511,8 +2512,25 @@ html.stage body {
         gap: .3em;
     }
 
-    .stage #toolbox .lede {
+    .stage :is(#toolbox, #education) .lede {
         display: none;
+    }
+
+    .stage .study {
+        margin-top: 11px;
+    }
+
+    .stage .study h2 {
+        font-size: 15px;
+    }
+
+    .stage .study p {
+        margin-top: 2px;
+    }
+
+    .stage .study .badge {
+        margin-top: 5px;
+        padding: 5px 10px;
     }
 }
 
