@@ -32,7 +32,7 @@ const TRANSLATIONS = {
     'k.contact': 'Contact',
 
     'snap.title': '<span data-years="2010-10">16</span> years in software',
-    'snap.text': 'I have built mobile apps since 2011, plus the tools and CI/CD that turn a release into one command. Today I lead a team of engineers and QA at Gazeus Games.',
+    'snap.text': 'I have built mobile apps since 2011. Along the way I automated builds and releases with CI/CD and created tools that help both developers and QA. Today I lead a team of engineers and QA at Gazeus Games.',
 
     'work.releases.title': 'Releases on autopilot',
     'work.releases.text': 'One command ships an SDK release: version, changelog, tests inside live apps, publish and team announcement. Zero manual steps.',
@@ -208,7 +208,7 @@ const TRANSLATIONS = {
     'k.contact': 'Contact',
 
     'snap.title': '<span data-years="2010-10">16</span> ans dans le logiciel',
-    'snap.text': "Je crée des applis mobiles depuis 2011, ainsi que les outils et la CI/CD qui réduisent une livraison à une seule commande. Aujourd'hui, je dirige une équipe d'ingénieurs et de testeurs QA chez Gazeus Games.",
+    'snap.text': "Je crée des applis mobiles depuis 2011. J'ai aussi automatisé les builds et les livraisons avec la CI/CD et créé des outils qui aident les développeurs et les testeurs QA. Aujourd'hui, je dirige une équipe d'ingénieurs et de testeurs QA chez Gazeus Games.",
 
     'work.releases.title': 'Des livraisons en pilote automatique',
     'work.releases.text': "Une commande livre une version du SDK : numéro, changelog, tests dans de vraies applis, publication et annonce à l'équipe. Zéro étape manuelle.",
