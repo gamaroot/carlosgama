@@ -37,7 +37,7 @@ Google Fonts (Oswald, Montserrat) and three.js r160 (jsDelivr) load from the net
 
 Script order matters: `translations.js`, `sky.js`, `palm.js`, `harbour.js`, `traffic.js`, `env.js`, `popup.js`, `pyramid.js`, `phone.js`, `diorama.js`, `globe.js`, `robot.js`, `script.js` (plain scripts sharing globals).
 
-`index.html` loads the stylesheet and the thirteen scripts with a `?v=N` suffix (61 today). Raise N on all fourteen together whenever any of them changes. Browsers revalidate the page but reuse cached scripts and styles for a day or more, so without a new N a returning visitor runs old scripts against new markup and gets a blank stage (this happened when the bottom navigation bar was removed).
+`index.html` loads the stylesheet and the thirteen scripts with a `?v=N` suffix (62 today). Raise N on all fourteen together whenever any of them changes. Browsers revalidate the page but reuse cached scripts and styles for a day or more, so without a new N a returning visitor runs old scripts against new markup and gets a blank stage (this happened when the bottom navigation bar was removed).
 
 ## Architecture
 
@@ -138,7 +138,7 @@ By request, the Carandaí story (`diorama.js`), the Education book (`popup.js`),
 
 ### Languages
 
-No visible label or sentence, by request; the section carries its name in `aria-label`. The 3D skyline and the robot are the picture on top (`.langs__sky` reserves that height) and the three languages stand on the floor below it: a flag beside the name (Canada for English, France for French, Brazil for Portuguese, by request, inline SVG because Windows has no flag emoji), level and the French certificate, in three columns on desktop and three rows on phones. Greeting cards with level bars and giant greetings filled up to the level were both tried and rejected; do not bring back bars, meters or greetings.
+No visible label or sentence, by request; the section carries its name in `aria-label`. The 3D skyline and the robot are the picture on top (`.langs__sky` reserves that height) and the three languages stand on the floor below it: a flag beside the name (Canada for English, France for French, Brazil for Portuguese, by request, inline SVG because Windows has no flag emoji), level and the French certificate, in three columns on desktop and two rows on phones, where Portuguese is left out by request (`.langs__i--home`). Greeting cards with level bars and giant greetings filled up to the level were both tried and rejected; do not bring back bars, meters or greetings.
 
 ### Contact
 
@@ -204,7 +204,7 @@ Paper theme for cards and flow mode: cream `--paper`, ink `--ink`, orange `--ora
 
 Desktop has its own short-height tiers (`min-width: 861px`): ≤ 800 px tightens the contact scene, ≤ 700 px shrinks the robot, ≤ 600 px caps the art panel so the robot clears the EN/FR switch and hides the contact restart button.
 
-Phone layout is tiered by viewport height inside `max-width: 860px`: ≤ 724 px hides journey bullets and the sentences of Skills and Education, and tightens the Education entries; ≤ 660 px shrinks the robot; < 600 px switches to `flow`.
+Phone layout is tiered by viewport height inside `max-width: 860px`: ≤ 724 px hides the journey bullets of the first two steps (the early years keep their descriptions on every phone, by request) and the sentences of Skills and Education, and tightens the Education entries; ≤ 660 px shrinks the robot and tightens the early years list; < 600 px switches to `flow`.
 
 ## Content order
 
