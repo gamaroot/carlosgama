@@ -122,9 +122,9 @@ const TRANSLATIONS = {
     'journey.1.where': 'Gazeus Games &middot; Rio de Janeiro, Brazil&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-br"/></svg>',
     'journey.1.text': "Rewrote Buraco Jogatina, Brazil's most popular classic card game, from native Android Java to Unity/C#. It became the company's top-grossing app.",
     'journey.1.bullets': `
-      <li>Built Solitaire Town for Android and iOS in Unity/C#, from scratch.</li>
-      <li>Built online matches: matchmaking, tables with friends, reconnection and spectators.</li>
-      <li>Automated the app builds with GitLab CI and fastlane.</li>`,
+      <li>Built games and tools in Android and Unity/C#.</li>
+      <li>Implemented client-side online features: login, matchmaking, tables with friends, reconnection and spectators.</li>
+      <li>Automated builds with GitLab CI and fastlane.</li>`,
 
     'journey.2.role': 'Early years',
     'journey.2.where': 'Rio de Janeiro, Brazil&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-br"/></svg>',
@@ -298,8 +298,8 @@ const TRANSLATIONS = {
     'journey.1.where': 'Gazeus Games &middot; Rio de Janeiro, Brésil&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-br"/></svg>',
     'journey.1.text': 'Réécriture de Buraco Jogatina, le jeu de cartes classique le plus populaire du Brésil, d\'Android natif en Java vers Unity/C#. C\'est devenu l\'appli la plus lucrative de l\'entreprise.',
     'journey.1.bullets': `
-      <li>Création de Solitaire Town pour Android et iOS en Unity/C#, de zéro.</li>
-      <li>Création des parties en ligne : matchmaking, tables entre amis, reconnexion et spectateurs.</li>
+      <li>Création de jeux et d'outils sous Android et Unity/C#.</li>
+      <li>Développement des fonctionnalités en ligne côté client : connexion, matchmaking, tables entre amis, reconnexion et spectateurs.</li>
       <li>Automatisation des builds avec GitLab CI et fastlane.</li>`,
 
     'journey.2.role': 'Les débuts',

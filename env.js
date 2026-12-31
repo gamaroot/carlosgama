@@ -27,6 +27,8 @@ const Env = (() => {
         ['skyline', -12.5, -190, -1],
         ['islands', 5.9, -203, -1]
     ];
+    const METRE = .266;
+    const SHADE = { tall: 2.15, joint: 1.3, half: .98, rise: .36, bend: .86, hem: .13, fold: .045, cloth: .012, rod: .018 };
     const ROOM = { skyline: [10, 6.5], corcovado: [5.6, 5.6], sugarloaf: [12, 9, -6, -2], beach: [7, 7, .7, 2] };
     const WATER = [[9.5, -106, 12, 5, 16, 4.6], [-10.5, -143, -16.5, 8.5, 18, 5.2]];
     const MAST = '#ff4a35';
@@ -403,8 +405,66 @@ void main() {
         ].map(part => put(part, x, 0, z, turn, size));
     }
 
-    function parasol(T, x, z) {
-        return [pole(T, .03, .03, 1, x, 0, z, 4), new T.ConeGeometry(.56, .3, 8).translate(x, 1.1, z)];
+    function gore(T, index) {
+        const { half, rise, bend, hem, fold, cloth } = SHADE;
+        const wide = Math.PI / 8;
+        const middle = index * wide * 2;
+        const rows = 9;
+        const cols = 6;
+        const spot = (row, col, inner) => {
+            const t = Math.min(1, row / (rows - 1));
+            const u = col / cols * 2 - 1;
+            const a = u * wide;
+            const slack = 1 - u * u;
+            const chord = Math.cos(wide) / Math.cos(a);
+            const r = half * Math.sin(bend * t) / Math.sin(bend) * (chord - slack * .045 * t * t) - inner * cloth;
+            const y = -rise * (1 - Math.cos(bend * t)) / (1 - Math.cos(bend)) - (row >= rows ? hem - slack * fold : 0) - inner * cloth * (row >= rows ? 0 : 1);
+            return [Math.sin(middle + a) * Math.max(0, r), y, Math.cos(middle + a) * Math.max(0, r)];
+        };
+        const points = [];
+        const faces = [];
+        [0, 1].forEach(inner => {
+            const base = points.length / 3;
+            for (let row = 0; row <= rows; row++) {
+                for (let col = 0; col <= cols; col++) points.push(...spot(row, col, inner));
+            }
+            for (let row = 0; row < rows; row++) {
+                for (let col = 0; col < cols; col++) {
+                    const a = base + row * (cols + 1) + col;
+                    const b = a + cols + 1;
+                    faces.push(...(inner ? [a, a + 1, b, a + 1, b + 1, b] : [a, b, a + 1, a + 1, b, b + 1]));
+                }
+            }
+        });
+        const g = new T.BufferGeometry();
+        g.setAttribute('position', new T.Float32BufferAttribute(points, 3));
+        g.setIndex(faces);
+        g.computeVertexNormals();
+        return g;
+    }
+
+    function parasol(T, x, z, turn, tip) {
+        const { tall, joint, half, rise, bend, rod } = SHADE;
+        const crown = tall - joint;
+        const ribs = Array.from({ length: 8 }, (unused, i) => {
+            const a = (i + .5) * Math.PI / 4;
+            const at = (r, y) => [Math.sin(a) * r, y, Math.cos(a) * r];
+            const t = .56;
+            const r = half * Math.sin(bend * t) / Math.sin(bend);
+            return beam(T, at(rod, crown - rise - .34), at(r, crown - rise * (1 - Math.cos(bend * t)) / (1 - Math.cos(bend)) - .02), .008);
+        });
+        const lean = part => part.rotateX(tip).translate(0, joint, 0);
+        const stand = part => put(part, x, 0, z, turn, METRE);
+        const gores = Array.from({ length: 8 }, (unused, i) => gore(T, i).translate(0, crown, 0));
+        return {
+            bright: gores.filter((unused, i) => i % 2).map(lean).map(stand),
+            pale: gores.filter((unused, i) => !(i % 2)).map(lean).map(stand),
+            frame: [
+                pole(T, rod * 1.25, rod * 1.25, joint + .24, 0, -.2, 0, 10),
+                pole(T, rod * 1.7, rod * 1.7, .09, 0, joint - .05, 0, 10),
+                ...[pole(T, rod, rod, crown, 0, 0, 0, 10), pole(T, rod * 1.6, rod * .7, .09, 0, crown - .005, 0, 10), ...ribs].map(lean)
+            ].map(stand)
+        };
     }
 
     function cruiser(T) {
@@ -811,14 +871,15 @@ void main() {
             [{ seed: 1.3, lean: .62 }, [[-3.6, -3, 1, .4], [1.2, -4.6, 1.02, 2.6], [-4.7, -1, .88, 3.4]]],
             [{ seed: 4.1, lean: .36 }, [[-1.3, -4.4, 1.16, 1.4], [3.5, -3.3, 1.08, .2], [4.7, -1.2, .92, 5]]]
         ].flatMap(([plan, spots]) => coconut(T, plan).map(piece => ({ ...piece, spots, cast: piece.tone === 'glass' ? 0 : .04 })));
-        const shade = [[-2.4, 2.2], [-.2, 3.2], [2.2, 2.6], [3.6, 1.2]].flatMap(([x, z]) => parasol(T, x, -z + 5 - 5.4 + 1.3));
+        const shades = [[-2.1, -1, .5, .2], [-.2, -2.3, 2.1, .13], [2.2, -1.7, 3.6, .22], [.9, -.3, 5.2, .16]].map(spot => parasol(T, ...spot));
+        const shade = key => fuse(T, shades.flatMap(parts => parts[key]));
 
         return {
             skyline: [{ geo: fuse(T, legs.concat(shaft)), tone: 'gold', edge: .03, shine: [1, .8, .62, .34], keep: 1 }, { geo: fuse(T, glazing), tone: 'glass', edge: .02, shine: [1, .74, .36, .95] }, { geo: fuse(T, towers), tone: 'stone', kind: 4 }, { geo: fuse(T, arena.shell), tone: 'shell', edge: .042, shine: [.82, .86, 1, .3], keep: 1 }, { geo: fuse(T, arena.shade), tone: 'stone', edge: .001 }, { geo: fuse(T, arena.wall), tone: 'stone', edge: .042 }, { geo: fuse(T, arena.pane), tone: 'pane', edge: .001, shine: [1, .85, .54, .85] }, { geo: fuse(T, arena.sign), tone: 'glass', edge: .001, shine: [1, .7, .3, 1] }],
             islands: [...Harbour.islands(T, { fuse, plate, box, pole, leafy, put }), { geo: fuse(T, liner.hull), tone: 'shell', edge: .02, move: sail, shine: [1, .9, .74, .3], keep: 1 }, { geo: fuse(T, liner.dark), tone: 'pane', edge: .001, move: sail, shine: [1, .84, .5, .95] }, { geo: fuse(T, liner.gear), tone: 'gold', edge: .014, move: sail }],
             corcovado: [{ geo: fuse(T, [peak]), tone: 'stone', kind: 5, melt: 1.1 }, { geo: fuse(T, christ), tone: 'gold', edge: .02, shine: [1, .95, .84, .85], keep: 1 }, { geo: fuse(T, plinth), tone: 'amber', edge: .03, shine: [1, .9, .7, .5], keep: 1 }],
             sugarloaf: sugarloaf(T),
-            beach: [{ geo: fuse(T, shade), tone: 'gold', cast: .04 }, ...groves]
+            beach: [{ geo: shade('bright'), tone: 'glass', edge: .006, cast: .04 }, { geo: shade('pale'), tone: 'shell', edge: .006, cast: .04 }, { geo: shade('frame'), tone: 'shell', edge: .005, cast: .04 }, ...groves]
         };
     }
 
