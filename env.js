@@ -53,8 +53,10 @@ varying float vFog;
 varying vec3 vAt;
 varying vec3 vSpot;
 varying float vDeep;
+varying vec3 vLean;
 void main() {
     vAt = position;
+    vLean = normal;
     vec4 spot = vec4(position + onormal * uGrow, 1.0);
     vec3 lean = normal;
 #ifdef MANY
@@ -86,42 +88,41 @@ varying float vFog;
 varying vec3 vAt;
 varying vec3 vSpot;
 varying float vDeep;
+varying vec3 vLean;
 uniform float uTake;
+uniform sampler2D uCrown;
 float chance(vec2 p) {
     return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453);
 }
 float canopy(vec3 p) {
-    vec3 cell = floor(p);
-    float near = 1.0;
-    for (int i = -1; i <= 1; i++) {
-        for (int j = -1; j <= 1; j++) {
-            for (int k = -1; k <= 1; k++) {
-                vec3 at = cell + vec3(float(i), float(j), float(k));
-                vec3 seed = vec3(chance(at.xy + at.z * 1.7), chance(at.yz + at.x * 2.3), chance(at.zx + at.y * 3.1));
-                near = min(near, length(at + seed - p));
-            }
-        }
-    }
-    return 1.0 - near;
+    vec3 w = pow(abs(vLean) + 0.001, vec3(5.0));
+    w /= w.x + w.y + w.z;
+    return texture2D(uCrown, p.zy).r * w.x + texture2D(uCrown, p.xz).r * w.y + texture2D(uCrown, p.xy).r * w.z;
+}
+vec3 forest(float leafy, float d) {
+    vec3 c = mix(vec3(0.502, 0.635, 0.388), vec3(0.635, 0.749, 0.502), smoothstep(-0.12, -0.02, d));
+    c = mix(c, vec3(0.765, 0.843, 0.635), smoothstep(0.36, 0.5, d));
+    return mix(c, mix(vec3(0.384, 0.514, 0.294), vec3(0.765, 0.843, 0.635), smoothstep(0.16, 0.8, leafy)), 0.22 + 0.4 * (1.0 - smoothstep(10.0, 34.0, vDeep)));
 }
 void main() {
     float d = dot(normalize(vN), normalize(vec3(-0.5, 0.75, 0.45)));
     vec3 c = mix(uC, uB, smoothstep(-0.12, -0.06, d));
     c = mix(c, uA, smoothstep(0.42, 0.48, d));
-    if (uKind > 5.5) {
-        float far = 1.0 - smoothstep(10.0, 34.0, vDeep);
-        float leafy = canopy(vAt * 5.2) * 0.62 + canopy(vAt * 11.0 + 3.7) * 0.38;
-        c = mix(c, mix(uInk, uA, smoothstep(0.16, 0.8, leafy)), 0.62 * (0.35 + 0.65 * far));
-    } else if (uKind > 4.5) {
-        float high = vAt.y + sin(vAt.x * 1.7 + vAt.z * 2.3) * 0.5 + sin(vAt.x * 4.1 - vAt.z * 3.3) * 0.24;
-        vec3 wood = mix(vec3(0.502, 0.635, 0.388), vec3(0.635, 0.749, 0.502), smoothstep(-0.12, -0.06, d));
-        wood = mix(wood, vec3(0.765, 0.843, 0.635), smoothstep(0.42, 0.48, d));
-        c = mix(wood, c, smoothstep(5.3, 5.42, high));
+    float cover = 1.0;
+    if (uKind > 4.5) {
+        float leafy = canopy(vAt * 0.325) * 0.62 + canopy(vAt * 0.69 + 0.37) * 0.38;
+        float clump = canopy(vAt * 0.071 + 0.21) * 0.6 + canopy(vAt * 0.16 + 0.53) * 0.4;
+        float grown = uKind > 5.5 ? vF.x : 1.0 - smoothstep(3.2, 7.0, vAt.y + (clump - 0.5) * 3.4);
+        float rim = grown * (1.0 - grown) * 4.0;
+        float seen = smoothstep(0.08, 0.92, grown + ((leafy - 0.5) * 0.5 + (clump - 0.5) * 0.3) * rim);
+        vec3 wood = mix(vec3(0.835, 0.85, 0.66), forest(leafy, d), smoothstep(0.25, 0.95, seen));
+        c = uKind > 5.5 ? wood : mix(c, wood, seen);
+        cover = uKind > 5.5 ? seen : 1.0;
     }
     float m = 0.0;
     float lit = 0.0;
     vec3 bulb = uShine.rgb;
-    if (uKind > 3.5 && vF.w > 0.0) {
+    if (uKind > 3.5 && uKind < 4.5 && vF.w > 0.0) {
         vec2 room = vF.zw - vec2(0.36, 0.74);
         vec2 n = floor(room / vec2(0.36, 0.5) + 0.001);
         vec2 g = (vF.xy - vec2(0.18, 0.5)) / max(room, vec2(0.001));
@@ -144,7 +145,8 @@ void main() {
     float calm = hush(gl_FragCoord.xy / uView) * 0.86;
     float away = max(vFog, clear(gl_FragCoord.xy / uView));
     vec3 dim = mix(c * uTint, air(), max(away, max(mid * 0.62, calm)));
-    gl_FragColor = vec4(mix(dim, bulb, lit * (1.0 - max(max(vFog * 0.8, clear(gl_FragCoord.xy / uView)), max(mid * 0.5, calm)))), uMelt > 0.0 ? smoothstep(0.03, uMelt, vAt.y + (sin(vAt.x * 2.3 + vAt.z * 1.7) + sin(vAt.x * 5.1 - vAt.z * 4.3) * 0.5) * uMelt * 0.14) : 1.0);
+    gl_FragColor = vec4(mix(dim, bulb, lit * (1.0 - max(max(vFog * 0.8, clear(gl_FragCoord.xy / uView)), max(mid * 0.5, calm)))), cover * (uMelt > 0.0 ? smoothstep(0.03, uMelt, vAt.y + (sin(vAt.x * 2.3 + vAt.z * 1.7) + sin(vAt.x * 5.1 - vAt.z * 4.3) * 0.5) * uMelt * 0.14) : 1.0));
+    if (gl_FragColor.a < 0.004) discard;
 }`;
 
     const s = {
@@ -537,11 +539,10 @@ void main() {
     }
 
     const RIO = .019;
-    const LOAF = { turn: .5, wide: 1.1, deep: .8, flute: .05, lean: [98, 61], rise: [[214, 0], [208, 28], [200, 70], [189, 120], [172, 175], [152, 230], [128, 280], [100, 322], [72, 355], [44, 380], [21, 392], [0, 396]] };
+    const LOAF = { turn: .5, wide: 1.1, deep: .8, flute: .05, lean: [98, 61], spur: [158, 17, 236, 122], rise: [[214, 0], [208, 28], [200, 70], [189, 120], [172, 175], [152, 230], [128, 280], [100, 322], [72, 355], [44, 380], [21, 392], [0, 396]] };
     const URCA = { turn: .7, wide: 1.2, deep: .88, flute: .06, rise: [[262, 0], [250, 30], [232, 70], [204, 110], [168, 148], [118, 180], [82, 203], [52, 215], [26, 219], [0, 220]] };
     const SADDLE = { turn: .554, wide: 1.9, deep: 1.05, flute: .05, rise: [[190, 0], [180, 30], [158, 70], [122, 112], [76, 142], [34, 156], [0, 160]] };
-    const SPUR = { turn: 1.75, wide: 1.75, deep: .8, flute: .1, rise: [[128, 0], [116, 24], [94, 56], [66, 84], [32, 106], [0, 114]] };
-    const FOOT = [[0, 150], [30, 70], [50, 26], [72, 6], [94, 4], [106, 42], [130, 60], [150, 74], [172, 76], [192, 72], [215, 104], [240, 152], [270, 196], [300, 200], [335, 186], [360, 150]];
+    const FOOT = [[0, 150], [30, 70], [50, 26], [72, 6], [94, 4], [106, 40], [130, 64], [146, 88], [158, 96], [172, 90], [190, 76], [215, 104], [240, 152], [270, 196], [300, 200], [335, 186], [360, 150]];
     const CAP = [[0, 372], [90, 346], [125, 330], [155, 306], [178, 312], [215, 342], [270, 362], [360, 372]];
     const WALL = [[0, 0], [172, 0], [186, 74], [204, 124], [226, 152], [250, 166], [276, 152], [292, 92], [318, 58], [334, 0], [360, 0]];
     const SILL = [[0, 0], [172, 40], [186, 26], [204, 20], [276, 17], [292, 30], [318, 26], [334, 40], [360, 0]];
@@ -549,7 +550,6 @@ void main() {
     const HILL = [-12.9, -7.3];
     const SHORE = [-10.7, 2.6];
     const PASS = [-7.6, -4.1];
-    const TOE = [-.5, 4.3];
 
     function bulge({ turn, wide, deep, flute, rise }, a, y) {
         const u = Math.cos(a - turn) / wide;
@@ -576,6 +576,13 @@ void main() {
         return (Math.sin(a * 31 + Math.sin(y * .031) * 1.7) * .6 + Math.sin(a * 13 + 2) * .34 + Math.sin(y * .047 + a * 6) * .5 - .42) * 22;
     }
 
+    function shoulder({ spur }, a, y) {
+        if (!spur) return 0;
+        const [at, wide, long, high] = spur;
+        const off = (((a * 180 / Math.PI + 58) % 360 + 360) % 360 - at) / wide;
+        return long * Math.exp(-off * off) * Math.pow(clamp(1 - y / high, 0, 1), 1.25);
+    }
+
     function wooded(a, y) {
         const skirt = around(FOOT, a) + ragged(a, y) - y;
         const cap = y - around(CAP, a) - ragged(a, y) * .8;
@@ -587,7 +594,7 @@ void main() {
         const wall = around(WALL, a);
         const sill = around(SILL, a);
         const bare = Math.min(wall - y, y - sill) + ragged(a, y) * .7;
-        return wall > sill ? Math.max(-bare, Math.min(streaks(a, y) - 6, y - 60)) : 20;
+        return Math.max(wall > sill ? -bare : 40, Math.min(streaks(a, y) - 6, y - 60));
     }
 
     function slope(T, spec, [x, z], sides, steps, lift) {
@@ -606,21 +613,22 @@ void main() {
             const slide = Math.pow(clamp(1 - y / top, 0, 1), 1.5);
             for (let k = 0; k < sides; k++) {
                 const a = k / sides * Math.PI * 2;
-                const [tall, shown] = lift ? lift(a, y) : [0, true];
-                const reach = Math.max(0, Math.max(0, r) * bulge(spec, a, y) + tall * out);
+                const [tall, cover] = lift ? lift(a, y) : [0, 1];
+                const reach = Math.max(0, Math.max(0, r) * bulge(spec, a, y) + shoulder(spec, a, y) + tall * out);
                 pos.push(x + (Math.cos(a) * reach + east * slide) * RIO, (y + tall * up) * RIO, z + (Math.sin(a) * reach + south * slide) * RIO);
-                kept.push(shown);
+                kept.push(cover, 0, 0, 0);
             }
         });
         for (let i = 0; i < steps; i++) {
             for (let k = 0; k < sides; k++) {
                 const p = i * sides + k;
                 const q = i * sides + (k + 1) % sides;
-                if (kept[p] || kept[q] || kept[p + sides] || kept[q + sides]) index.push(p, p + sides, q + sides, p, q + sides, q);
+                if (kept[p * 4] || kept[q * 4] || kept[(p + sides) * 4] || kept[(q + sides) * 4]) index.push(p, p + sides, q + sides, p, q + sides, q);
             }
         }
         const g = new T.BufferGeometry();
         g.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3));
+        if (lift) g.setAttribute('face', new T.BufferAttribute(new Float32Array(kept), 4));
         g.setIndex(index);
         g.computeVertexNormals();
         return g;
@@ -645,8 +653,8 @@ void main() {
             return best;
         };
         return slope(T, spec, at, sides, steps, (a, y) => {
-            const cover = clamp(mask(a, y) / 9 + .5, 0, 1);
-            return [-5 + cover * (9 + crown(a, y) * 7), cover > 0];
+            const cover = clamp(mask(a, y) / 46 + .5, 0, 1);
+            return [3 + cover * cover * (5 + crown(a, y) * 7), cover];
         });
     }
 
@@ -711,13 +719,12 @@ void main() {
         const body = fuse(T, hold);
         const glass = fuse(T, trim);
         return [
-            { geo: fuse(T, [slope(T, LOAF, SUMMIT, 52, 28), slope(T, URCA, HILL, 48, 26), slope(T, SPUR, TOE, 32, 12)]), tone: 'stone', edge: .04, melt: .6 },
+            { geo: fuse(T, [slope(T, LOAF, SUMMIT, 72, 30), slope(T, URCA, HILL, 48, 26)]), tone: 'stone', edge: .04, melt: .6 },
             { geo: fuse(T, [
                 woods(T, LOAF, SUMMIT, 132, 64, wooded),
                 woods(T, URCA, HILL, 120, 44, hedged),
-                woods(T, SADDLE, PASS, 96, 24, () => 20),
-                woods(T, SPUR, TOE, 72, 18, (a, y) => 12 + ragged(a, y * .5) * .6 - Math.max(0, Math.sin(a - .4)) * (48 - y * .9))
-            ]), tone: 'forest', kind: 6, edge: .012, melt: .6, over: .3 },
+                woods(T, SADDLE, PASS, 96, 24, () => 40)
+            ]), tone: 'forest', kind: 6, edge: 0, melt: .6, over: .3 },
             { geo: fuse(T, houses), tone: 'shell', edge: .022, shine: [1, .86, .58, .8], keep: .6 },
             { geo: fuse(T, roofs.concat(ropes)), tone: 'gold', edge: .012 },
             ...cabins.flatMap(move => [{ geo: body, tone: 'shell', edge: .02, move, shine: [1, .9, .66, .8], keep: .7 }, { geo: glass, tone: 'glass', edge: .012, move }])
@@ -815,6 +822,38 @@ void main() {
         };
     }
 
+    function crowns(T) {
+        if (s.crowns) return s.crowns;
+        const size = 256;
+        const cells = 16;
+        const seed = (i, j, v) => {
+            const h = Math.sin(((i + cells) % cells) * 12.9898 + ((j + cells) % cells) * 78.233 + v * 37.719) * 43758.5453;
+            return h - Math.floor(h);
+        };
+        const data = new Uint8Array(size * size * 4);
+        for (let y = 0; y < size; y++) {
+            for (let x = 0; x < size; x++) {
+                const u = x / size * cells;
+                const v = y / size * cells;
+                let near = 1;
+                for (let i = Math.floor(u) - 1; i <= Math.floor(u) + 1; i++) {
+                    for (let j = Math.floor(v) - 1; j <= Math.floor(v) + 1; j++) {
+                        near = Math.min(near, Math.hypot(i + seed(i, j, 1) - u, j + seed(i, j, 2) - v));
+                    }
+                }
+                data.fill(Math.round((1 - near) * 255), (y * size + x) * 4, (y * size + x) * 4 + 4);
+            }
+        }
+        s.crowns = new T.DataTexture(data, size, size, T.RGBAFormat);
+        s.crowns.wrapS = T.RepeatWrapping;
+        s.crowns.wrapT = T.RepeatWrapping;
+        s.crowns.magFilter = T.LinearFilter;
+        s.crowns.minFilter = T.LinearMipmapLinearFilter;
+        s.crowns.generateMipmaps = true;
+        s.crowns.needsUpdate = true;
+        return s.crowns;
+    }
+
     function material(T, cache, tone, kind, line, edge, many, shine = [0, 0, 0, 0], keep = 0, melt = 0, take = 0) {
         const key = `${tone}${kind}${line}${edge}${many}${shine}${keep}|${melt}${take}`;
         if (cache[key]) return cache[key];
@@ -837,6 +876,7 @@ void main() {
                 uShine: { value: shine },
                 uKeep: { value: keep },
                 uMelt: { value: melt },
+                uCrown: { value: crowns(T) },
                 uTake: { value: take },
                 uView: s.shared.uView,
                 uQuiet: s.shared.uQuiet,
@@ -859,7 +899,7 @@ void main() {
                 (piece.spots || [[0, 0, 1, 0]]).forEach(([x, z, size, turn]) => {
                     const mesh = new T.Mesh(piece.geo, material(T, cache, piece.tone, piece.kind || 0, 0, 0, 0, piece.shine, piece.keep, piece.melt, piece.cast ? 0 : 1));
                     const rim = new T.Mesh(piece.geo, material(T, cache, piece.tone, piece.kind || 0, 1, piece.edge, 0, undefined, 0, piece.melt));
-                    mesh.add(rim);
+                    if (piece.edge !== 0) mesh.add(rim);
                     if (piece.melt) [mesh, rim].forEach((part, i) => { part.renderOrder = (piece.over || 0) + i * .1 + .1; });
                     if (piece.cast) {
                         const shadow = new T.Mesh(piece.geo, dark);

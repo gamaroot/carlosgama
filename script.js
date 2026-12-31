@@ -14,7 +14,8 @@ const state = {
     token: 0,
     tilt: null,
     arts: new Map(),
-    flowReady: false,
+    watch: [],
+    width: 0,
     tow: null
 };
 
@@ -364,6 +365,7 @@ function towBlock(art) {
             s.a = mix(s.from.a, 0, u);
             s.y = mix(s.from.y, 178, u * u);
         }
+        if (Math.abs(spot.x - 240) < 124) Guide.roof({ x: origin.x + 240 * unit, y: origin.y + s.y * unit, slope: Math.tan(s.a * Math.PI / 180) });
         Diorama.tow({ ...spot, y: s.y, a: s.a });
         block.style.transform = `translate(240px, ${s.y.toFixed(2)}px) rotate(${s.a.toFixed(2)}deg) translate(0, -50px)`;
     });
@@ -633,6 +635,8 @@ function showStep(scene, step, dir) {
 
 function markChapter() {
     document.body.dataset.chapter = state.beats[state.index].chapter;
+    $('#turnBack').disabled = state.index === 0;
+    $('#turnForth').disabled = state.index === state.beats.length - 1;
 }
 
 function readHash() {
@@ -886,20 +890,27 @@ function endIntro() {
 }
 
 function initFlow() {
-    if (state.flowReady) return;
-    state.flowReady = true;
-    const seen = new IntersectionObserver(entries => {
-        entries.forEach(entry => {
-            if (!entry.isIntersecting) return;
-            entry.target.classList.add('is-active');
-            runArt(entry.target);
-            seen.unobserve(entry.target);
-        });
-    }, { threshold: .18 });
-    $$('.scene').forEach(scene => seen.observe(scene));
-    new IntersectionObserver(([entry]) => {
-        if (state.mode === 'flow') playGame(entry.isIntersecting);
-    }, { threshold: .3 }).observe($('.handset'));
+    const flow = callback => entries => {
+        if (state.mode === 'flow') entries.forEach(callback);
+    };
+    const seen = new IntersectionObserver(flow(({ isIntersecting, target }) => {
+        if (!isIntersecting) return;
+        target.classList.add('is-active');
+        runArt(target);
+        seen.unobserve(target);
+    }), { threshold: .18 });
+    const middle = new IntersectionObserver(flow(({ isIntersecting, target }) => {
+        if (!isIntersecting || window.innerWidth !== state.width || state.beats[state.index].scene === target) return;
+        state.index = state.beats.findIndex(beat => beat.scene === target);
+    }), { rootMargin: '-50% 0px -49% 0px' });
+    const game = new IntersectionObserver(flow(({ isIntersecting }) => playGame(isIntersecting)), { threshold: .3 });
+    state.width = window.innerWidth;
+    $$('.scene').forEach(scene => {
+        seen.observe(scene);
+        middle.observe(scene);
+    });
+    game.observe($('.handset'));
+    state.watch = [seen, middle, game];
 }
 
 function setMode(mode) {
@@ -916,6 +927,7 @@ function setMode(mode) {
         state.beats[state.index].scene.scrollIntoView();
         return;
     }
+    state.watch.forEach(observer => observer.disconnect());
     [...state.arts.keys()].forEach(stopArt);
     window.scrollTo(0, 0);
     paint();
@@ -923,6 +935,8 @@ function setMode(mode) {
 
 function initNav() {
     $('#guideHit').addEventListener('click', () => go(state.index === state.beats.length - 1 ? 0 : state.index + 1));
+    $('#turnBack').addEventListener('click', () => go(state.index - 1));
+    $('#turnForth').addEventListener('click', () => go(state.index + 1));
     $('#restart').addEventListener('click', () => go(0));
     $('#brand').addEventListener('click', () => {
         if (state.mode === 'stage') go(0);
@@ -1068,6 +1082,7 @@ function initResize() {
         timer = setTimeout(() => {
             const mode = window.innerHeight < 540 || window.innerWidth < 300 || (window.innerWidth <= 860 && window.innerHeight < 600) ? 'flow' : 'stage';
             if (mode !== state.mode) setMode(mode);
+            state.width = window.innerWidth;
             Guide.size(botSize());
             if (state.mode === 'stage' && !state.intro) moveGuide(true);
         }, 140);

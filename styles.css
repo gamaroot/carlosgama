@@ -47,6 +47,7 @@
 }
 
 :root {
+    color-scheme: light only;
     --paper: #fcfbf8;
     --card: #f1efea;
     --ink: #333333;
@@ -315,6 +316,7 @@ svg {
 
 .bullets li {
     position: relative;
+    text-wrap: pretty;
     padding-left: 18px;
     font-size: clamp(13px, 1.05vw, 15px);
     line-height: 1.5;
@@ -1631,12 +1633,10 @@ kbd {
 @keyframes rm-pass { 0% { transform: translate(var(--bx), 136.6px); } 25% { transform: translate(var(--bx), 152px); } 75% { transform: translate(var(--qx), 152px); } }
 @keyframes rm-burst { from { opacity: 1; } to { opacity: 0; transform: translate(var(--x), var(--y)) scale(.3); } }
 
-.sea { stroke: #d9d2c5; stroke-width: 2; }
 .lm path, .lm circle, .lm rect { fill: #e9e5dc; stroke: #bfb8ab; stroke-width: 1.7; }
 .lm .lm--line { fill: none; stroke-width: 1.4; }
 .lm .lm--ink { fill: #bfb8ab; stroke-width: 2; }
 .lm .lm--dot { fill: #bfb8ab; stroke: none; }
-.lm .lm--leaf { fill: none; stroke-width: .65; }
 .lm .nd path, .lm .nd circle { stroke-width: 1.2; stroke-miterlimit: 8; }
 .lm .nd .lm--line { stroke-width: .8; }
 .lm .nd .lm--shade { fill: #d8d2c6; stroke-width: .9; }
@@ -1805,6 +1805,50 @@ kbd {
     height: calc(var(--bot) * .98);
     border-radius: 28px;
     pointer-events: auto;
+}
+
+.turn {
+    position: fixed;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    z-index: 45;
+    display: none;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 2px solid var(--ink);
+    background: #fff;
+    color: var(--ink);
+    touch-action: manipulation;
+    transition: opacity .3s var(--ease), transform .2s var(--ease), visibility 0s;
+}
+
+.turn svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.turn--back {
+    left: calc(var(--pad) + env(safe-area-inset-left));
+}
+
+.turn--forth {
+    right: calc(var(--pad) + env(safe-area-inset-right));
+}
+
+.turn:active {
+    transform: scale(.92);
+}
+
+.turn:disabled {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .3s var(--ease), visibility 0s linear .3s;
 }
 
 .guide__bubble {
@@ -2210,6 +2254,10 @@ html.stage body {
     transform: translate3d(calc(var(--sd, 1) * -40px), 0, 0);
 }
 
+.stage.intro .turn {
+    opacity: 0;
+}
+
 .stage.intro .topbar {
     opacity: 0;
     transform: translate3d(0, -24px, 0);
@@ -2279,9 +2327,13 @@ html.stage body {
 @media (max-width: 860px) {
     :root {
         --top: 56px;
-        --bottom: 30px;
+        --bottom: 66px;
         --bot: 88px;
         --ds: .56;
+    }
+
+    .js.stage .turn {
+        display: grid;
     }
 
     .brand {
@@ -2313,6 +2365,10 @@ html.stage body {
 
     .stage .scene--journey .scene__art {
         margin-top: 14px;
+    }
+
+    .stage #project .scene__art {
+        margin-bottom: 18px;
     }
 
     .stage .scene__art:has(.art--tale) {
@@ -2377,7 +2433,7 @@ html.stage body {
     }
 
     .stage .langs__sky {
-        height: calc(65vh - var(--top) - env(safe-area-inset-top) - 4px);
+        height: calc(61vh - var(--top) - env(safe-area-inset-top) - 4px);
     }
 
     .langs__row {
@@ -2533,7 +2589,7 @@ html.stage body {
         overflow: visible;
     }
 
-    .env, .guide, .lang, .hint, .art, .ghost, .hero__top--bot {
+    .env, .guide, .turn, .lang, .hint, .art, .ghost, .hero__top--bot {
         display: none !important;
     }
 

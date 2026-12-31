@@ -95,6 +95,8 @@ const Guide = (() => {
         cap: spring(),
         capped: false,
         beret: spring(),
+        wool: { press: 0, slant: 0 },
+        roof: null,
         dandy: spring(),
         since: 0,
         blink: 0,
@@ -433,15 +435,19 @@ const Guide = (() => {
         p.glow.setAttribute('r', n(9.5 + pulse * 2.2));
         p.glow.setAttribute('opacity', n(.2 + pulse * .1));
 
-        const press = clamp((reach - 1) * 2, 0, 1);
-        const bare = n((1 - clamp(Math.max(cap, beret) * 3 - 1.6, 0, 1)) * (1 - press));
-        p.stalk.setAttribute('opacity', bare);
-        p.bulb.setAttribute('opacity', bare);
-        if (bare < 1) p.glow.setAttribute('opacity', 0);
+        const lean = bank * Math.PI / 180;
+        const seen = (x, y) => {
+            const hu = x * (1 + squash * .8) * turn;
+            const hv = 53 + (y - 53) * (1 - squash);
+            return { x: (sway + hu * Math.cos(lean) - hv * Math.sin(lean)) * size, y: (lift + hu * Math.sin(lean) + hv * Math.cos(lean)) * size };
+        };
+        const nod = tilt * Math.PI / 180;
+        const headX = pad * clamp(ex, -1.9, 1.9) * 1.3;
+        const headY = Math.sin(t * 2.3 - .7) * .9 * live + bow * 2;
+        const above = (x, y) => seen(headX + x * Math.cos(nod) - (y + 5) * Math.sin(nod), headY - 5 + x * Math.sin(nod) + (y + 5) * Math.cos(nod));
         p.cap.setAttribute('opacity', n(clamp(s.capped ? cap * 2.4 - .2 : cap * 2.5 - 1.5, 0, 1)));
         p.cap.setAttribute('transform', `translate(0 ${n((cap - 1) * 74)}) rotate(${n((1 - cap) * 22 - 3)} 0 -56)`);
         p.beret.setAttribute('opacity', n(clamp(chic ? beret * 2.4 - .2 : beret * 2.5 - 1.5, 0, 1)));
-        p.beret.setAttribute('transform', `translate(0 ${n(s.capped ? 0 : (beret - 1) * 62)}) rotate(${n((1 - beret) * -20 + clamp(ant * .12, -5, 5))} 0 -46) translate(0 -46) scale(${n(1 + press * .05)} ${n((1 - press * .55) * (1 - Math.max(0, beret - 1) * 2))}) translate(0 46)`);
         const hang = clamp(ant * .5, -26, 26) * Math.PI / 180;
         p.tassel.setAttribute('d', `M0 -62L30 -57L${n(30 + Math.sin(hang) * 21)} ${n(-57 + Math.cos(hang) * 21)}`);
 
@@ -483,16 +489,34 @@ const Guide = (() => {
         p.pen.setAttribute('transform', `translate(${n(hl[0])} ${n(hl[1])}) rotate(-130) scale(${n(Math.max(.01, pad))})`);
         display(t, dt, speed);
 
-        const lean = bank * Math.PI / 180;
-        const seen = (x, y) => {
-            const hu = x * (1 + squash * .8) * turn;
-            const hv = 53 + (y - 53) * (1 - squash);
-            return { x: (sway + hu * Math.cos(lean) - hv * Math.sin(lean)) * size, y: (lift + hu * Math.sin(lean) + hv * Math.cos(lean)) * size };
-        };
         const hands = { ...seen((hl[0] + hr[0]) / 2, (hl[1] + hr[1]) / 2 - 7.6), ends: [seen(...hl), seen(...hr)] };
         place();
         s.body = { sway, lift, lean, wide: (1 + squash * .8) * turn, high: 1 - squash, size };
+        s.roof = null;
         s.frames.forEach(cb => cb(s.x, s.y, lift * size, hands));
+        const load = crush(above, tilt + bank);
+        const give = load.press >= s.wool.press ? 1 : 1 - Math.exp(-dt * 26);
+        s.wool.press += (load.press - s.wool.press) * give;
+        s.wool.slant += (load.slant - s.wool.slant) * give;
+        const { press, slant } = s.wool;
+        const bare = n((1 - clamp(Math.max(cap, beret) * 3 - 1.6, 0, 1)) * (1 - clamp(press * 3, 0, 1)));
+        p.stalk.setAttribute('opacity', bare);
+        p.bulb.setAttribute('opacity', bare);
+        if (bare < 1) p.glow.setAttribute('opacity', 0);
+        p.beret.setAttribute('transform', `translate(0 ${n(s.capped ? 0 : (beret - 1) * 62)}) rotate(${n((1 - beret) * -20 + clamp(ant * .12, -5, 5) * (1 - press) + slant)} 0 -46) translate(0 -46) scale(${n(1 + press * .06)} ${n((1 - press) * (1 - Math.max(0, beret - 1) * 2))}) translate(0 46)`);
+    }
+
+    function crush(above, angle) {
+        if (!s.roof) return { press: 0, slant: 0 };
+        const { x, y, slope } = s.roof;
+        let fit = 1;
+        [[-24, -68], [-8, -73.4], [8, -73.4], [24, -72]].forEach(([u, v]) => {
+            const base = above(u, -46);
+            const top = above(u, v);
+            const room = (y + slope * (s.x + base.x - x) - s.y - base.y) / (top.y - base.y - slope * (top.x - base.x));
+            if (room > -1) fit = Math.min(fit, Math.max(room, .3));
+        });
+        return { press: 1 - fit, slant: clamp(Math.atan(slope) * 180 / Math.PI - angle, -10, 10) * clamp((1 - fit) * 2, 0, 1) };
     }
 
     function touch([px, py], weight) {
@@ -594,6 +618,7 @@ const Guide = (() => {
         },
         talk(seconds) { s.talk = seconds; },
         pos() { return { x: s.x, y: s.y }; },
+        roof(surface) { s.roof = surface; },
         onFrame(cb) {
             s.frames.add(cb);
             return () => s.frames.delete(cb);

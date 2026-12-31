@@ -4,11 +4,12 @@ const TRANSLATIONS = {
 
     'nav.home': 'Back to the start',
     'nav.next': 'Next',
+    'nav.previous': 'Previous',
 
 
     'hero.role': 'Lead Software Engineer',
     'hero.spec': 'Mobile &amp; Platform Engineering',
-    'hero.hint': 'Scroll or press',
+    'hero.hint': 'Use the arrow keys',
     'hero.hint.touch': 'Scroll, swipe or press',
 
     'date.present': 'now',
@@ -113,17 +114,17 @@ const TRANSLATIONS = {
     'journey.0.where': 'Gazeus Games &middot; Montr&eacute;al, Canada&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-ca"/></svg>',
     'journey.0.text': 'I lead a team of 2 Engineers and 2 QA who own the Android, iOS and Unity SDKs behind 9 apps.',
     'journey.0.bullets': `
-      <li>Migrated Tranca to Kotlin: 232 files, single Activity, R8, image assets down 66%.</li>
-      <li>Built the Truco gameplay client in Unity 6, from scratch.</li>
-      <li>Built Claude tooling for ANR forensics and emulator ad QA.</li>`,
+      <li>Built the GitLab CI pipeline, on Linux and Mac, that releases our Unity SDK bundle, updates the apps, builds them and tests them on Android emulators and iOS simulators.</li>
+      <li>Automated our engineering reviews: the team's work from GitLab, Jira and Slack becomes a presentation.</li>
+      <li>Built the Truco gameplay client in Unity 6, from scratch.</li>`,
 
     'journey.1.role': 'Mobile App Developer',
     'journey.1.where': 'Gazeus Games &middot; Rio de Janeiro, Brazil&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-br"/></svg>',
     'journey.1.text': "Rewrote Buraco Jogatina, Brazil's most popular classic card game, from native Android Java to Unity/C#. It became the company's top-grossing app.",
     'journey.1.bullets': `
-      <li>SmartFoxServer multiplayer: matchmaking, Play With Friends, reconnection, spectator lobby.</li>
-      <li>VIP subscriptions, ad mediation and Remote Config A/B tests.</li>
-      <li>Built AutoBuilder and moved builds from Bitrise to GitLab CI and fastlane.</li>`,
+      <li>Built Solitaire Town for Android and iOS in Unity/C#, from scratch.</li>
+      <li>Built online matches: matchmaking, tables with friends, reconnection and spectators.</li>
+      <li>Automated the app builds with GitLab CI and fastlane.</li>`,
 
     'journey.2.role': 'Early years',
     'journey.2.where': 'Rio de Janeiro, Brazil&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-br"/></svg>',
@@ -179,11 +180,12 @@ const TRANSLATIONS = {
 
     'nav.home': 'Revenir au début',
     'nav.next': 'Suivant',
+    'nav.previous': 'Précédent',
 
 
     'hero.role': 'Ingénieur Logiciel Principal',
     'hero.spec': 'Ingénierie Mobile &amp; Plateforme',
-    'hero.hint': 'Défilez ou appuyez sur',
+    'hero.hint': 'Utilisez les flèches',
     'hero.hint.touch': 'Défilez, balayez ou appuyez sur',
 
     'date.present': "aujourd'hui",
@@ -288,17 +290,17 @@ const TRANSLATIONS = {
     'journey.0.where': 'Gazeus Games &middot; Montréal, Canada&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-ca"/></svg>',
     'journey.0.text': 'Je dirige une équipe de 2 ingénieurs et 2 testeurs QA responsables des SDK Android, iOS et Unity de 9 applis.',
     'journey.0.bullets': `
-      <li>Migration de Tranca vers Kotlin : 232 fichiers, Activity unique, R8, images réduites de 66 %.</li>
-      <li>Création du client de jeu de Truco sous Unity 6, de zéro.</li>
-      <li>Outils Claude pour l'analyse des ANR et la QA publicitaire sur émulateur.</li>`,
+      <li>Création du pipeline GitLab CI, sous Linux et Mac, qui publie notre bundle de SDK Unity, met à jour les applis, les compile et les teste sur émulateurs Android et simulateurs iOS.</li>
+      <li>Automatisation de nos revues d'ingénierie : le travail de l'équipe sur GitLab, Jira et Slack devient une présentation.</li>
+      <li>Création du client de jeu de Truco sous Unity 6, de zéro.</li>`,
 
     'journey.1.role': "Développeur d'Applications Mobiles",
     'journey.1.where': 'Gazeus Games &middot; Rio de Janeiro, Brésil&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-br"/></svg>',
     'journey.1.text': 'Réécriture de Buraco Jogatina, le jeu de cartes classique le plus populaire du Brésil, d\'Android natif en Java vers Unity/C#. C\'est devenu l\'appli la plus lucrative de l\'entreprise.',
     'journey.1.bullets': `
-      <li>Multijoueur sur SmartFoxServer : matchmaking, jeu entre amis, reconnexion, lobby avec mode spectateur.</li>
-      <li>Abonnements VIP, médiation publicitaire et tests A/B Remote Config.</li>
-      <li>Création d'AutoBuilder et migration des builds de Bitrise vers GitLab CI et fastlane.</li>`,
+      <li>Création de Solitaire Town pour Android et iOS en Unity/C#, de zéro.</li>
+      <li>Création des parties en ligne : matchmaking, tables entre amis, reconnexion et spectateurs.</li>
+      <li>Automatisation des builds avec GitLab CI et fastlane.</li>`,
 
     'journey.2.role': 'Les débuts',
     'journey.2.where': 'Rio de Janeiro, Brésil&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-br"/></svg>',
