@@ -2219,7 +2219,7 @@ html.stage body {
     }
 }
 
-.flow .mood {
+.flow :is(.mood, .hint) {
     display: none;
 }
 
@@ -2334,6 +2334,26 @@ html.stage body {
 
     .js.stage .turn {
         display: grid;
+    }
+
+    .stage .hint {
+        position: absolute;
+        left: calc(var(--pad) + 52px);
+        right: calc(var(--pad) + 52px);
+        bottom: calc(12px + env(safe-area-inset-bottom));
+        height: 46px;
+        margin: 0;
+        font-weight: 500;
+        color: var(--text);
+        white-space: nowrap;
+    }
+
+    .stage .hint::before {
+        content: '';
+        position: absolute;
+        inset: -12px -8px;
+        z-index: -1;
+        background: radial-gradient(closest-side, rgba(255, 246, 230, .94) 45%, rgba(255, 246, 230, 0));
     }
 
     .brand {
@@ -2476,10 +2496,6 @@ html.stage body {
 }
 
 @media (max-width: 860px) and (max-height: 640px) {
-    .stage .hint {
-        display: none;
-    }
-
     .stage .ghost {
         margin-top: 6px;
     }

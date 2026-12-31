@@ -589,7 +589,7 @@ function setPose(scene, dir, flat) {
 
 function shelter() {
     const { scene } = state.beats[state.index];
-    const parts = $$('.scene__text, .hero > :is(p, ul, button), .langs__i > *', scene).filter(el => el.offsetWidth);
+    const parts = $$('.scene__text, .hero > :is(p:not(.hint), ul, button), .langs__i > *', scene).filter(el => el.offsetWidth);
     if (!parts.length) return;
     const spots = parts.map(el => ({ ...layoutPoint(el), w: el.offsetWidth, h: el.offsetHeight }));
     const x = Math.min(...spots.map(spot => spot.x));

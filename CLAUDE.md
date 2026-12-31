@@ -37,7 +37,7 @@ Google Fonts (Oswald, Montserrat) and three.js r160 (jsDelivr) load from the net
 
 Script order matters: `translations.js`, `sky.js`, `palm.js`, `harbour.js`, `traffic.js`, `env.js`, `popup.js`, `pyramid.js`, `phone.js`, `diorama.js`, `globe.js`, `robot.js`, `script.js` (plain scripts sharing globals).
 
-`index.html` loads the stylesheet and the thirteen scripts with a `?v=N` suffix (59 today). Raise N on all fourteen together whenever any of them changes. Browsers revalidate the page but reuse cached scripts and styles for a day or more, so without a new N a returning visitor runs old scripts against new markup and gets a blank stage (this happened when the bottom navigation bar was removed).
+`index.html` loads the stylesheet and the thirteen scripts with a `?v=N` suffix (60 today). Raise N on all fourteen together whenever any of them changes. Browsers revalidate the page but reuse cached scripts and styles for a day or more, so without a new N a returning visitor runs old scripts against new markup and gets a blank stage (this happened when the bottom navigation bar was removed).
 
 ## Architecture
 
@@ -59,7 +59,7 @@ The eight work scenes (`sdk`, `releases`, `autotest`, `cockpit`, `collab`, `road
 
 `go(index)` is the only navigation entry point (keys, wheel, swipe, a tap on the robot, the two phone buttons, hash) and is never locked: every call swaps at once, so a visitor can move as fast as they press. A second call within 600 ms adds `rush` to `<html>`, which shortens the scene transitions and staggers; a held key repeats at most every 170 ms. It swaps scenes with `swapScene()` (CSS vars `--tx/--ty/--tz/--rx/--ry` under a perspective: chapter change moves vertically, same chapter swings horizontally), marks the chapter on `<body>` (`markChapter()`), writes the hash (`#sceneId` or `#journey-2`), moves the robot and the 3D camera. `[data-in]` children stagger in with `--i`.
 
-Adding a scene: add the `<section>` in order and a `.perch` element where the robot should hover. There is no navigation bar: the bottom route pill was removed on purpose and must not come back; visitors move with the keys, the wheel, a swipe or a tap on the robot. On phones (≤ 860 px, `stage` only) two round buttons sit in the bottom corners, by request (`.turn`, `#turnBack` and `#turnForth`): the left one is hidden on the first page, the right one on the last. `--bottom` keeps that strip free of content. On desktop the first page names only the left and right arrow keys, by request; the wheel works too.
+Adding a scene: add the `<section>` in order and a `.perch` element where the robot should hover. There is no navigation bar: the bottom route pill was removed on purpose and must not come back; visitors move with the keys, the wheel, a swipe or a tap on the robot. On phones (≤ 860 px, `stage` only) two round buttons sit in the bottom corners, by request (`.turn`, `#turnBack` and `#turnForth`): the left one is hidden on the first page, the right one on the last. `--bottom` keeps that strip free of content. On desktop the first page names only the left and right arrow keys, by request; the wheel works too. On phones the hint says "Swipe or press", never "Scroll", and sits in the centre of the line of the buttons, by request; `flow` has no hint.
 
 ### Art phases
 
@@ -204,7 +204,7 @@ Paper theme for cards and flow mode: cream `--paper`, ink `--ink`, orange `--ora
 
 Desktop has its own short-height tiers (`min-width: 861px`): ≤ 800 px tightens the contact scene, ≤ 700 px shrinks the robot, ≤ 600 px caps the art panel so the robot clears the EN/FR switch and hides the contact restart button.
 
-Phone layout is tiered by viewport height inside `max-width: 860px`: ≤ 724 px hides journey bullets and the Skills lede; ≤ 660 px shrinks the robot; ≤ 640 px hides the hint; < 600 px switches to `flow`.
+Phone layout is tiered by viewport height inside `max-width: 860px`: ≤ 724 px hides journey bullets and the Skills lede; ≤ 660 px shrinks the robot; < 600 px switches to `flow`.
 
 ## Content order
 

@@ -10,7 +10,7 @@ const TRANSLATIONS = {
     'hero.role': 'Lead Software Engineer',
     'hero.spec': 'Mobile &amp; Platform Engineering',
     'hero.hint': 'Use the arrow keys',
-    'hero.hint.touch': 'Scroll, swipe or press',
+    'hero.hint.touch': 'Swipe or press',
 
     'date.present': 'now',
 
@@ -187,7 +187,7 @@ const TRANSLATIONS = {
     'hero.role': 'Ingénieur Logiciel Principal',
     'hero.spec': 'Ingénierie Mobile &amp; Plateforme',
     'hero.hint': 'Utilisez les flèches',
-    'hero.hint.touch': 'Défilez, balayez ou appuyez sur',
+    'hero.hint.touch': 'Balayez ou appuyez sur',
 
     'date.present': "aujourd'hui",
 
