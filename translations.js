@@ -114,8 +114,9 @@ const TRANSLATIONS = {
     'journey.0.where': 'Gazeus Games &middot; Montr&eacute;al, Canada&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-ca"/></svg>',
     'journey.0.text': 'I lead a team of 2 Engineers and 2 QA who own the Android, iOS and Unity SDKs behind 9 apps.',
     'journey.0.bullets': `
-      <li>Built the GitLab CI pipeline that writes the changelog, releases our Unity SDK bundle and updates the apps.</li>
-      <li>Automated the app builds and their tests on Android emulators and iOS simulators, on Linux and Mac machines.</li>
+      <li>Maintain a Unity SDK bundle with native Android and iOS tools in Kotlin and Swift.</li>
+      <li>Built its GitLab CI pipeline: changelog, release and app updates, all automated.</li>
+      <li>Automated app builds and tests on Android emulators (Linux) and iOS simulators (Mac).</li>
       <li>Automated our engineering reviews: the team's work from GitLab, Jira and Slack becomes a presentation.</li>`,
 
     'journey.1.role': 'Mobile App Developer',
@@ -123,7 +124,7 @@ const TRANSLATIONS = {
     'journey.1.text': "Rewrote Buraco Jogatina, Brazil's most popular classic card game, from native Android Java to Unity/C#. It became the company's top-grossing app.",
     'journey.1.bullets': `
       <li>Built games and tools in Android and Unity/C#.</li>
-      <li>Implemented client-side online features: login, matchmaking, tables with friends, reconnection and spectators.</li>
+      <li>Implemented client-side online features: login, matchmaking, play with friends and more.</li>
       <li>Automated builds with GitLab CI and fastlane.</li>`,
 
     'journey.2.role': 'Early years',
@@ -290,8 +291,9 @@ const TRANSLATIONS = {
     'journey.0.where': 'Gazeus Games &middot; Montréal, Canada&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-ca"/></svg>',
     'journey.0.text': 'Je dirige une équipe de 2 ingénieurs et 2 testeurs QA responsables des SDK Android, iOS et Unity de 9 applis.',
     'journey.0.bullets': `
-      <li>Création du pipeline GitLab CI qui rédige le changelog, publie notre bundle de SDK Unity et met à jour les applis.</li>
-      <li>Automatisation des builds des applis et de leurs tests sur émulateurs Android et simulateurs iOS, sur des machines Linux et Mac.</li>
+      <li>Maintenance d'un bundle de SDK Unity avec des outils natifs Android et iOS en Kotlin et Swift.</li>
+      <li>Création de son pipeline GitLab CI : changelog, publication et mise à jour des applis, le tout automatisé.</li>
+      <li>Automatisation des builds et des tests des applis sur émulateurs Android (Linux) et simulateurs iOS (Mac).</li>
       <li>Automatisation de nos revues d'ingénierie : le travail de l'équipe sur GitLab, Jira et Slack devient une présentation.</li>`,
 
     'journey.1.role': "Développeur d'Applications Mobiles",
@@ -299,7 +301,7 @@ const TRANSLATIONS = {
     'journey.1.text': 'Réécriture de Buraco Jogatina, le jeu de cartes classique le plus populaire du Brésil, d\'Android natif en Java vers Unity/C#. C\'est devenu l\'appli la plus lucrative de l\'entreprise.',
     'journey.1.bullets': `
       <li>Création de jeux et d'outils sous Android et Unity/C#.</li>
-      <li>Développement des fonctionnalités en ligne côté client : connexion, matchmaking, tables entre amis, reconnexion et spectateurs.</li>
+      <li>Développement des fonctionnalités en ligne côté client : connexion, matchmaking, parties entre amis, etc.</li>
       <li>Automatisation des builds avec GitLab CI et fastlane.</li>`,
 
     'journey.2.role': 'Les débuts',
