@@ -37,7 +37,7 @@ Google Fonts (Oswald, Montserrat) and three.js r160 (jsDelivr) load from the net
 
 Script order matters: `translations.js`, `sky.js`, `palm.js`, `harbour.js`, `traffic.js`, `env.js`, `popup.js`, `pyramid.js`, `phone.js`, `diorama.js`, `globe.js`, `robot.js`, `script.js` (plain scripts sharing globals).
 
-`index.html` loads the stylesheet and the thirteen scripts with a `?v=N` suffix (55 today). Raise N on all fourteen together whenever any of them changes. Browsers revalidate the page but reuse cached scripts and styles for a day or more, so without a new N a returning visitor runs old scripts against new markup and gets a blank stage (this happened when the bottom navigation bar was removed).
+`index.html` loads the stylesheet and the thirteen scripts with a `?v=N` suffix (56 today). Raise N on all fourteen together whenever any of them changes. Browsers revalidate the page but reuse cached scripts and styles for a day or more, so without a new N a returning visitor runs old scripts against new markup and gets a blank stage (this happened when the bottom navigation bar was removed).
 
 ## Architecture
 
@@ -85,7 +85,7 @@ On desktop the job titles stay on one line in both languages, by request. They m
 
 ### Skills (`toolbox`)
 
-By request, a 3D sphere of keywords instead of the seven drawers, with only the main technologies. The 25 words are `<li>` items ordered by importance; `data-size` (1 to 3) is the weight, `data-lat` / `data-lon` the place on the sphere in degrees. `Globe` projects them with a perspective and marks the word closest to the front (`.is-front`, orange). The words alone draw the sphere: its dotted body and the robot line "Drag the sphere to turn it." were removed by request. It turns by itself, slows under the mouse, spins with a drag (with inertia) and brings a clicked word to the front. On touch a sideways drag turns the sphere and a vertical swipe still changes the screen. The robot stands on top of it. `flow`, print and no-JS show the same list as a plain word cloud; reduced motion keeps the sphere still until it is dragged.
+By request, a 3D sphere of keywords instead of the seven drawers, with only the main technologies. The 26 words are `<li>` items ordered by importance; `data-size` (1 to 3) is the weight, `data-lat` / `data-lon` the place on the sphere in degrees. `Globe` projects them with a perspective and marks the word closest to the front (`.is-front`, orange). The words alone draw the sphere: its dotted body and the robot line "Drag the sphere to turn it." were removed by request. It turns by itself, slows under the mouse, spins with a drag (with inertia) and brings a clicked word to the front. On touch a sideways drag turns the sphere and a vertical swipe still changes the screen. The robot stands on top of it. `flow`, print and no-JS show the same list as a plain word cloud; reduced motion keeps the sphere still until it is dragged.
 
 Every word must be a fact the site or the owner already states; do not add a technology the owner has not confirmed. `place()` keeps every word inside the screen, which matters on phones. Keep the neighbours on one latitude far enough apart for the long words, and check both languages.
 

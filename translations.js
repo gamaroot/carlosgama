@@ -114,9 +114,9 @@ const TRANSLATIONS = {
     'journey.0.where': 'Gazeus Games &middot; Montr&eacute;al, Canada&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-ca"/></svg>',
     'journey.0.text': 'I lead a team of 2 Engineers and 2 QA who own the Android, iOS and Unity SDKs behind 9 apps.',
     'journey.0.bullets': `
-      <li>Built the GitLab CI pipeline, on Linux and Mac, that releases our Unity SDK bundle, updates the apps, builds them and tests them on Android emulators and iOS simulators.</li>
-      <li>Automated our engineering reviews: the team's work from GitLab, Jira and Slack becomes a presentation.</li>
-      <li>Built the Truco gameplay client in Unity 6, from scratch.</li>`,
+      <li>Built the GitLab CI pipeline that writes the changelog, releases our Unity SDK bundle and updates the apps.</li>
+      <li>Automated the app builds and their tests on Android emulators and iOS simulators, on Linux and Mac machines.</li>
+      <li>Automated our engineering reviews: the team's work from GitLab, Jira and Slack becomes a presentation.</li>`,
 
     'journey.1.role': 'Mobile App Developer',
     'journey.1.where': 'Gazeus Games &middot; Rio de Janeiro, Brazil&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-br"/></svg>',
@@ -290,9 +290,9 @@ const TRANSLATIONS = {
     'journey.0.where': 'Gazeus Games &middot; Montréal, Canada&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-ca"/></svg>',
     'journey.0.text': 'Je dirige une équipe de 2 ingénieurs et 2 testeurs QA responsables des SDK Android, iOS et Unity de 9 applis.',
     'journey.0.bullets': `
-      <li>Création du pipeline GitLab CI, sous Linux et Mac, qui publie notre bundle de SDK Unity, met à jour les applis, les compile et les teste sur émulateurs Android et simulateurs iOS.</li>
-      <li>Automatisation de nos revues d'ingénierie : le travail de l'équipe sur GitLab, Jira et Slack devient une présentation.</li>
-      <li>Création du client de jeu de Truco sous Unity 6, de zéro.</li>`,
+      <li>Création du pipeline GitLab CI qui rédige le changelog, publie notre bundle de SDK Unity et met à jour les applis.</li>
+      <li>Automatisation des builds des applis et de leurs tests sur émulateurs Android et simulateurs iOS, sur des machines Linux et Mac.</li>
+      <li>Automatisation de nos revues d'ingénierie : le travail de l'équipe sur GitLab, Jira et Slack devient une présentation.</li>`,
 
     'journey.1.role': "Développeur d'Applications Mobiles",
     'journey.1.where': 'Gazeus Games &middot; Rio de Janeiro, Brésil&nbsp;<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#f-br"/></svg>',
